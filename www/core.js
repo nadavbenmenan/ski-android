@@ -470,8 +470,8 @@ const DIFF = {novice: 0, easy: 1, intermediate: 2, advanced: 3, expert: 3, freer
 const DIFF_NAME = {novice: 'ירוק', easy: 'כחול', intermediate: 'אדום', advanced: 'שחור', expert: 'שחור', freeride: 'אוף-פיסט', unknown: 'לא ידוע', connection: 'חיבור'};
 const DIFF_COLOR = {novice: '#2e7d32', easy: '#1565c0', intermediate: '#d32f2f', advanced: '#212121', expert: '#212121', freeride: '#ef6c00', unknown: '#757575', connection: '#9e9e9e'};
 const LIFT_NAME = {gondola: 'גונדולה', cable_car: 'רכבל', chair_lift: 'רכסל', mixed_lift: 'רכבל משולב', platter: 'מעלית צלחת',
-  't-bar': 'מעלית T', drag_lift: 'מעלית גרירה', rope_tow: 'חבל גרירה', magic_carpet: 'מסוע'};
-const LIFT_MS = {gondola: 5, cable_car: 8, chair_lift: 3.5, mixed_lift: 5, platter: 3, 't-bar': 3, drag_lift: 3, rope_tow: 2, magic_carpet: 0.8};
+  't-bar': 'מעלית T', drag_lift: 'מעלית גרירה', rope_tow: 'חבל גרירה', magic_carpet: 'מסוע', funicular: 'רכבת הרים'};
+const LIFT_MS = {gondola: 5, cable_car: 8, chair_lift: 3.5, mixed_lift: 5, platter: 3, 't-bar': 3, drag_lift: 3, rope_tow: 2, magic_carpet: 0.8, funicular: 6};
 const SKI_KMH = {novice: 14, easy: 20, intermediate: 24, advanced: 22, expert: 22, freeride: 15, unknown: 20, connection: 12};
 const GRAPH_DEF = {snap: 30, join: 70, walk: 80, wait: 180, climb: 60, townWalk: 600};   // wait: המתנה לרכבל בשניות
 
@@ -597,11 +597,11 @@ function buildGraph(map, opts) {
       for (const m of nodes) { if (!R.has(m.id)) continue; const d = dist([n.lat, n.lon], [m.lat, m.lon]); if (d <= o.townWalk && (!best || d < best.d)) best = {m, d}; }
       if (best) addEdge({kind: 'walk', town: true, from: n.id, to: best.m.id, sec: best.d / 0.8, len: best.d, g: [[n.lat, n.lon], [best.m.lat, best.m.lon]], el: ''});
     }
-    // ולהפך: תחילת מסלול שאי אפשר להגיע אליה (למשל מגרש בית הספר ליד Eurotel, 140 מ׳ מהתחנה העליונה של 83): הליכה אליה
+    // ולהפך: תחילת מסלול או רכבל שאי אפשר להגיע אליה (מגרש בית הספר ליד Eurotel; התחנה התחתונה של רכבת Raschötz באורטיסיי): הליכה אליה
     const F = new Set([h0.id]); st.push(h0.id);
     while (st.length) { const v = st.pop(); for (const i of nodes[v].out) { const w = edges[i].to; if (!F.has(w)) { F.add(w); st.push(w); } } }
     for (const n of nodes) {
-      if (F.has(n.id) || !n.out.some(i => edges[i].kind === 'piste' && !edges[i].rev)) continue;
+      if (F.has(n.id) || !n.out.some(i => (edges[i].kind === 'piste' || edges[i].kind === 'lift') && !edges[i].rev)) continue;
       let best = null;
       for (const m of nodes) { if (!F.has(m.id)) continue; const d = dist([n.lat, n.lon], [m.lat, m.lon]); if (d <= o.townWalk && (!best || d < best.d)) best = {m, d}; }
       if (best) addEdge({kind: 'walk', town: true, from: best.m.id, to: n.id, sec: best.d / 0.8, len: best.d, g: [[best.m.lat, best.m.lon], [n.lat, n.lon]], el: ''});
