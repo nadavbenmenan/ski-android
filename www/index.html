@@ -30,21 +30,19 @@ bdi{unicode-bidi:isolate}
 [hidden]{display:none!important}
 .muted{color:var(--mute)}
 .ltr{direction:ltr;unicode-bidi:isolate}
-/* ---------- כותרת עם נוף (כמו בעיצוב) ---------- */
-#hero{position:relative;height:150px;background:#0D47A1 url("img/view.jpg") center 35%/cover no-repeat;color:#fff;padding:calc(env(safe-area-inset-top) + 14px) 16px 0;overflow:hidden}
-#hero::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(9,30,66,.15) 0%,rgba(9,30,66,.55) 100%);pointer-events:none}
-#hero > :not(.hero-btns):not(.peak){position:relative;z-index:1}
-#hero h1{margin:22px 0 0;font-size:27px;font-weight:700;text-align:right;letter-spacing:.2px;text-shadow:0 1px 6px rgba(0,0,0,.35)}
-#hero .sub{text-align:right;font-size:13px;opacity:.95;text-shadow:0 1px 4px rgba(0,0,0,.4)}
-#hero .peak{position:absolute;right:18px;top:calc(env(safe-area-inset-top) + 10px);opacity:.95}
-#hero .hero-btns{position:absolute;left:12px;top:calc(env(safe-area-inset-top) + 10px);z-index:2;display:flex;gap:8px}
-.hero-btns button{position:relative;width:40px;height:40px;border-radius:12px;border:0;background:rgba(255,255,255,.22);color:#fff;display:grid;place-items:center;backdrop-filter:blur(4px)}
+/* ---------- שורה עליונה דקה: רק בלו"ז (התאריך, ⚙️ ו-📁). בשאר המסכים אין כותרת (בקשת נדב, 6.12.2026) ---------- */
+:root{--st:max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px))}
+html.native{--st:max(var(--safe-area-inset-top, 0px), env(safe-area-inset-top, 0px), 30px)}
+#hero{display:flex;align-items:center;gap:10px;padding:calc(var(--st) + 8px) 12px 4px}
+#hero .tb{flex:1;min-width:0}
+#hero .tb b{display:block;font-size:17px}
+#hero .tb small{color:var(--mute);font-size:12.5px}
+#hero .hero-btns{display:flex;gap:8px}
+#hero .hero-btns button{position:relative;width:42px;height:42px;border-radius:14px;border:0;background:var(--card);color:var(--accent);box-shadow:var(--sh);display:grid;place-items:center}
 #gear.upd::after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#FF3B30}
-#hero.small{height:96px}
-#hero.small h1{margin-top:14px;font-size:22px}
 html.chrome-off #hero{display:none}
-/* ---------- מסכים וכרטיסים ---------- */
-main.screen{padding:0 12px;margin-top:-14px;position:relative;z-index:2}
+main.screen{padding:calc(var(--st) + 10px) 12px 0;position:relative}
+#scr-sched{padding-top:4px}
 .card{background:var(--card);border-radius:var(--r);box-shadow:var(--sh);padding:12px 14px;margin:10px 0}
 .card h2,.sec-h{display:flex;align-items:center;gap:8px;margin:0 0 8px;font-size:17px;font-weight:600;color:var(--navy)}
 .card h2 .side{margin-inline-start:auto;font-size:13px;font-weight:400;color:var(--accent)}
@@ -128,7 +126,7 @@ main.screen{padding:0 12px;margin-top:-14px;position:relative;z-index:2}
 [data-theme=dark] #nav button.on{background:#1C3557}
 /* ---------- מפה ---------- */
 #scr-map{margin:0;padding:0}
-#map-wrap{position:fixed;left:0;right:0;top:150px;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));background:#E9EEF3;overflow:hidden}
+#map-wrap{position:fixed;left:0;right:0;top:var(--st);bottom:calc(var(--nav-h) + env(safe-area-inset-bottom));background:#E9EEF3;overflow:hidden}
 html.chrome-off #map-wrap{top:0}
 #map-wrap canvas{width:100%;height:100%;display:block;touch-action:none}
 #map-tabs{position:absolute;top:8px;left:8px;right:8px;z-index:3;display:flex;gap:6px;background:rgba(255,255,255,.95);border-radius:14px;padding:5px;box-shadow:var(--sh);overflow-x:auto;scrollbar-width:none}
@@ -245,7 +243,7 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 /* ---------- חלונות, הודעות ---------- */
 dialog{border:0;padding:0;border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,520px);max-height:88vh;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(8,20,40,.45)}
-dialog.full{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-radius:0;margin:0}
+dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;border-radius:0;margin:0}
 .dlg{padding:18px 16px 14px;position:relative}
 .dlg h2{margin:0 0 10px;font-size:18px;color:var(--navy);padding-left:34px}
 .dlg-head{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:8px;padding:calc(env(safe-area-inset-top) + 10px) 12px 10px;background:var(--card);border-bottom:1px solid var(--line)}
@@ -258,14 +256,28 @@ dialog.full{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-rad
 #ks-body .btn{width:100%;margin:4px 0;justify-content:flex-start}
 #ks-body .btn .mi{width:24px;text-align:center}
 #fab{position:fixed;left:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:15;width:54px;height:54px;border-radius:18px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(21,101,192,.4)}
-#timer-bar{position:fixed;top:calc(env(safe-area-inset-top) + 6px);left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px}
+#timer-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px}
 #timer-bar .tm{background:#13233B;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:8px;cursor:pointer}
 #timer-bar .tm.done{background:var(--bad)}
 #timer-bar .m{opacity:.8;max-width:120px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dlg-timer.ringing .big{color:var(--bad);animation:pulse 1s infinite}
 @keyframes pulse{50%{opacity:.4}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;vertical-align:-2px;margin-inline-end:4px}
+@keyframes spin{to{transform:rotate(360deg)}}
 .big{font-size:54px;font-weight:700;font-variant-numeric:tabular-nums;text-align:center;margin:8px 0}
-#ed-map{position:relative;height:46vh;background:#E9EEF3}
+#dlg-plan[open]{display:flex;flex-direction:column}
+#ed-map{position:relative;flex:1;min-height:42vh;background:#E9EEF3}
+#ed-panel{max-height:44vh;overflow:auto;padding:8px 12px calc(env(safe-area-inset-bottom) + 10px);border-top:1px solid var(--line)}
+.ed-diff{position:absolute;top:8px;right:8px;display:flex;gap:4px;background:rgba(255,255,255,.92);border-radius:12px;padding:3px;box-shadow:var(--sh)}
+.ed-diff button{border:0;background:none;border-radius:9px;padding:6px 10px;font-size:12.5px;color:#13233B}
+.ed-diff button.on{background:var(--accent);color:#fff}
+.ed-zoom{position:absolute;left:8px;bottom:12px;display:flex;flex-direction:column;gap:6px}
+.ed-zoom button{width:40px;height:40px;border-radius:12px;border:0;background:#fff;box-shadow:var(--sh);font-size:20px;color:#13233B}
+.ed-cur{display:flex;gap:10px;align-items:center;background:var(--soft);border-radius:14px;padding:8px 10px;margin-bottom:6px;font-size:13.5px}
+.ed-cur .n{flex:1;min-width:0}.ed-cur .n b{display:block;font-size:15px}
+.ed-list li.sel{background:#FFF6CC;border-radius:8px}
+.ed-list .lk{display:block;color:var(--mute);font-size:12px}
+.ed-list .sug{display:inline-block;margin-top:4px;border:1px dashed #C026D3;background:#FBEFFD;color:#7B1F8C;border-radius:10px;padding:4px 10px;font-size:12.5px}
 #ed-map canvas{width:100%;height:100%;display:block;touch-action:none}
 .ed-list{list-style:none;margin:0;padding:0;font-size:13.5px}
 .ed-list li{display:flex;gap:8px;align-items:center;padding:6px 2px;border-bottom:1px solid var(--line)}
@@ -277,19 +289,17 @@ dialog.full{width:100vw;max-width:100vw;height:100vh;max-height:100vh;border-rad
 .sheet-list .btn{width:100%;margin:4px 0;justify-content:flex-start}
 .sheet-list .mi{width:24px;text-align:center}
 .map-pop .row .opts button{padding:4px 9px}
-html.has-timer #hero{padding-top:calc(env(safe-area-inset-top) + 40px)}
+html.has-timer #hero,html.has-timer main.screen{padding-top:calc(var(--st) + 44px)}
 textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
 </style>
 </head>
 <body>
 <header id="hero">
-  <div class="hero-btns" id="hero-btns">
+  <div class="tb"><b id="hero-h"></b><small id="hero-sub"></small></div>
+    <div class="hero-btns" id="hero-btns">
     <button type="button" id="gear" aria-label="הגדרות"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg></button>
     <button type="button" id="files-btn" aria-label="הקבצים שלי"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M8 13h8M8 16h5"/></svg></button>
   </div>
-  <svg class="peak" width="34" height="20" viewBox="0 0 34 20" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"><path d="M1 19 L11 5 L17 12 L22 6 L33 19"/></svg>
-  <h1 id="hero-h">Dolomites 2027</h1>
-  <div class="sub" id="hero-sub"></div>
 </header>
 
 <!-- ===== לו"ז ===== -->
@@ -309,7 +319,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <canvas id="map-cv" aria-label="מפת האתר"></canvas>
     <div id="map-tabs" role="tablist" aria-label="מפה ותוכניות"></div>
     <div id="map-legend"><div><i style="background:#2e7d32"></i>ירוק</div><div><i style="background:#1565c0"></i>כחול</div><div><i style="background:#d32f2f"></i>אדום</div>
-      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#555;height:2px;border-top:2px dashed #555;background:none"></i>רכבל</div><div><i style="background:#2F7BFF;height:5px"></i>התוכנית</div></div>
+      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#555;height:2px;border-top:2px dashed #555;background:none"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div></div>
     <div id="map-banner" class="map-banner" hidden></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
@@ -334,11 +344,11 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 <!-- ===== חימום ===== -->
 <main class="screen" id="scr-warm" hidden>
   <div class="chips" id="wm-plans" aria-label="תוכניות חימום"></div>
+  <button class="btn primary wide" style="margin:0 0 10px" type="button" id="wm-go">▶ התחלת חימום</button>
   <div class="wm-now" id="wm-now"></div>
+  <div class="wm-ctl"><button class="btn" type="button" id="wm-prev">« הקודם</button><button class="btn navy" type="button" id="wm-pause">⏸ השהיה</button><button class="btn" type="button" id="wm-next-b">הבא »</button></div>
   <div class="card wm-next" id="wm-next"></div>
   <div class="card"><h2><span>🏋️</span><span id="wm-title">סדרת החימום</span><span class="side" id="wm-total"></span></h2><ul class="tl wm-list" id="wm-list"></ul></div>
-  <div class="wm-ctl"><button class="btn" type="button" id="wm-prev">« הקודם</button><button class="btn navy" type="button" id="wm-pause">⏸ השהיה</button><button class="btn" type="button" id="wm-next-b">הבא »</button></div>
-  <button class="btn primary wide" type="button" id="wm-go">▶ התחלת חימום</button>
   <div class="note" style="text-align:center">לחיצה על תרגיל: קופצים אליו · לחיצה ארוכה: שינוי זמן, הסבר ומחיקה</div>
 </main>
 
@@ -403,13 +413,15 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" type="button" id="act-del">🗑 מחיקה</button><button class="btn" type="button" id="act-dup">⧉ שכפול</button><button class="btn primary" type="button" id="act-save">שמירה</button></div>
 </div></dialog>
 <dialog id="dlg-plan" class="full" aria-label="עריכת תוכנית"><div class="dlg-head"><button class="btn" type="button" id="pe-close">סגירה</button><h2 id="pe-h">תוכנית</h2><button class="btn primary" type="button" id="pe-save">שמירה</button></div>
-  <div id="ed-map"><canvas id="ed-cv" aria-label="מפה לבחירת מסלולים"></canvas></div>
-  <div class="dlg" style="padding-top:8px">
-    <div class="note" style="margin:0 0 6px">לחיצה על מסלול או רכבל במפה מוסיפה אותו לסוף התוכנית, לפי הסדר שבו גולשים ועולים.</div>
+  <div id="ed-map"><canvas id="ed-cv" aria-label="מפה לבחירת מסלולים"></canvas>
+    <div class="ed-diff" id="pe-diff" aria-label="רמת קושי"></div>
+    <div class="ed-zoom"><button type="button" data-ez="in" aria-label="הגדלה">+</button><button type="button" data-ez="out" aria-label="הקטנה">−</button></div></div>
+  <div id="ed-panel">
+    <div class="ed-cur" id="pe-cur"></div>
     <div class="ed-sum" id="pe-sum"></div>
     <ul class="ed-list" id="pe-list"></ul>
     <div class="field"><label for="pe-day">יום בלו״ז</label><select id="pe-day"></select></div>
-    <div class="btns"><button class="btn" type="button" id="pe-fill">🔗 השלמת חיבורים</button><button class="btn" type="button" id="pe-loop">🔄 סיבוב אוטומטי</button><button class="btn del" type="button" id="pe-clear">ניקוי</button></div>
+    <div class="btns"><button class="btn" type="button" id="pe-fill">🔗 השלמת כל החיבורים</button><button class="btn" type="button" id="pe-loop">🔄 סיבוב אוטומטי</button><button class="btn del" type="button" id="pe-clear">ניקוי</button></div>
   </div></dialog>
 <dialog id="dlg-photo" class="full" aria-label="תצוגה"><div class="dlg-head"><button class="btn" type="button" id="ph-close">סגירה</button><h2 id="ph-title"></h2><button class="btn" type="button" id="ph-share">📤</button></div>
   <img id="ph-img" alt="" style="width:100%;height:auto;display:block"></dialog>
@@ -420,7 +432,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 1;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 2;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -432,6 +444,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
    ===================================================================== */
 const ל = window.ליבה;
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
+if(NATIVE) document.documentElement.classList.add('native');
 const LOCAL = NATIVE && !!window.LOCAL_APP;
 const APP_NAME = 'טיול סקי', APP_VER = '1.0';
 const APK_URL = 'https://nadavbenmenan.github.io/ski/ski.apk?v=1.0';
@@ -562,7 +575,7 @@ function sheet(title, items, note, sub){
   items = items.filter(Boolean);
   $('ks-title').textContent = title;
   $('ks-sub').hidden = !sub; $('ks-sub').textContent = sub || '';
-  const row = t => { const m = /^(\p{Extended_Pictographic}️?|[✓✕↺★＋⋯☑⧉⏹▶«»]️?)\s*/u.exec(t);
+  const row = t => { const m = /^(\p{Extended_Pictographic}️?|[✓✕↺★+⋯☑⧉⏹▶«»]️?)\s*/u.exec(t);
     return m ? `<span class="mi">${esc(m[1])}</span> ${esc(t.slice(m[0].length))}` : esc(t); };
   $('ks-body').innerHTML = (note ? `<div class="note">${esc(note)}</div>` : '') + items.map(([t], i) => `<button class="btn${/^🗑/.test(t) ? ' del' : ''}" type="button" data-i="${i}">${row(t)}</button>`).join('') + '<button class="btn" type="button" data-x="1">סגירה</button>';
   $('ks-body').onclick = e => { const b = e.target.closest('button'); if(!b) return; $('dlg-ksheet').close(); if(b.dataset.i != null) items[+b.dataset.i][1](); };
@@ -575,6 +588,7 @@ function onBack(){
   if(document.documentElement.classList.contains('chrome-off')){ chromeOff(false); return; }
   if(screen === 'prefs' && pfPage){ pfGo(null); return; }
   if(screen === 'prefs' || screen === 'files'){ show('sched'); return; }
+  if(screen === 'perf' && pdFromSched){ pdFromSched = false; show('sched'); return; }
   if(screen === 'map' && (mapSel || !$('map-pop').hidden)){ mapSel = null; popClose(); return; }
   if(D.config.askExit === false){ if(NATIVE) NAlarm.exit().catch(() => {}); else{ backExit = true; history.go(-2); } return; }
   if(backAsking) return;
@@ -686,7 +700,7 @@ for(const col of CL_SHARED) if(clActive()) D.file[col] = mergeItems(storeJson(cl
 
 function clErrText(e){
   const c = e?.code || '';
-  if(/permission-denied/.test(c)) return 'אין הרשאה';
+  if(/permission-denied/.test(c)) return 'השרת לא מאשר את החיבור לקבוצה. בודקים שחוקי Firebase עודכנו, ונסה שוב';
   if(/unavailable|network/.test(c)) return 'אין רשת. יעלה כשיחזור החיבור';
   return e?.message || String(e);
 }
@@ -726,13 +740,25 @@ async function clStart(){
     await clLoad(); await clUser();
     for(const l of s.lists) if(!CL.g[l.gid]) await clStartG(l).catch(e => clFail(e));
     for(const p of s.pend) if(!CL.req[p.gid]) await clWatchReq(p).catch(e => clFail(e));
-    if(CL.status !== 'error'){ CL.status = 'on'; CL.err = ''; }
+    // "מחובר" רק כשהנתונים הראשונים הגיעו מהשרת (clRecv). בלי קבוצות (רק בקשה ממתינה): מיד
+    if(CL.status !== 'error' && !s.lists.length){ CL.status = 'on'; CL.err = ''; }
   }catch(e){ clFail(e); }
   clUi(); clNative(); trackSync();
 }
 /** "ללא אינטרנט": מפסיקים להאזין לגמרי (כלום לא יוצא ולא נכנס). השינויים נשמרים בטלפון ועולים כשמכבים. */
 function clStopAll(){ for(const gid of Object.keys(CL.g)) clStopG(gid); for(const gid of Object.keys(CL.req)) clStopReq(gid); CL.status = clState().lists.length ? 'offline' : 'off'; clUi(); }
-function clFail(e){ CL.status = 'error'; CL.err = clErrText(e); clUi(); }
+/** שגיאה בחיבור: קודם מנסים שוב לבד (עד 6 פעמים, בהמתנה הולכת וגדלה), ובינתיים "מתחבר…" עם עיגול מסתובב.
+    למשל: קבוצה חדשה שהשרת עוד לא מכיר, רשת חלשה, או חוקי Firebase שעודכנו הרגע. רק אחרי כל הניסיונות מציגים שגיאה. */
+function clFail(e){
+  if(CL.retryT) return;
+  const n = CL.retryN = (CL.retryN || 0) + 1;
+  if(n <= 6 && ל.netAllowed(D.config, 'group')){
+    CL.status = 'connecting'; CL.err = '';
+    CL.retryT = setTimeout(() => { CL.retryT = null; for(const gid of Object.keys(CL.g)) clStopG(gid); clStart(); }, Math.min(30e3, 1500 * 2 ** (n - 1)));
+  } else { CL.status = 'error'; CL.err = clErrText(e); }
+  clUi();
+}
+function clRetryNow(){ clearTimeout(CL.retryT); CL.retryT = null; CL.retryN = 0; for(const gid of Object.keys(CL.g)) clStopG(gid); CL.status = 'connecting'; clUi(); clStart(); }
 async function clStartG(l){
   const f = CL.fb, u = CL.user, ref = clRef(l.gid);
   const snap = await f.fs.getDoc(ref);
@@ -783,8 +809,8 @@ function clRecv(gid, col, snap){
     clStore(gid, col, mergeItems(clFile(gid, col), {items: recs}));
     if(gid === clActive()) groupData(col, recs);
   }
-  if(CL.status !== 'on'){ CL.status = 'on'; CL.err = ''; clUi(); }
-  if(!g.ready[col]){ g.ready[col] = true; clPush(gid, col); }
+  if(CL.status !== 'on'){ CL.status = 'on'; CL.err = ''; CL.retryN = 0; clUi(); }
+  if(!g.ready[col]){ g.ready[col] = true; clPush(gid, col); if(col === 'profile' && gid === clActive()){ profileSync(); setTimeout(askPhotoOnce, 1500); } }
   else if(recs.length) clSoon(gid, col);
 }
 function clSoon(gid, col){ const g = CL.g[gid]; if(!g || !g.ready[col]) return; const k = gid + col; clearTimeout(CL.t[k]); CL.t[k] = setTimeout(() => clPush(gid, col), 400); }
@@ -883,8 +909,48 @@ function setMyName(n){
   if(n === (D.config.userName || '').trim()) return;
   saveConfig({userName: n});
   for(const gid of Object.keys(CL.g)) clNameSync(gid);
+  profileSync();
   if($('pf-name') && document.activeElement !== $('pf-name')) $('pf-name').value = n;
   toast(n ? `✓ השם עכשיו: ${n}` : '✓ נשמר');
+}
+/* --- תמונת פנים: מוקטנת ל-128 פיקסלים (כמה קילובייטים). נשמרת בטלפון, ועולה לקבוצה ב-profile. מוצגת במפה ובכל מקום של חבר --- */
+const PHOTO_KEY = PFX + 'תמונה';
+const myPhoto = () => store(PHOTO_KEY) || '';
+function photoOf(uid){
+  if(!uid || uid === CL.user?.uid || uid === 'me') return myPhoto();
+  return (clActive() ? grp('profile') : []).find(r => r.id === uid)?.photo || '';
+}
+function pickPhoto(){
+  return new Promise(res => {
+    const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = async () => {
+      const f = inp.files[0]; if(!f) return res(false);
+      try{
+        const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(f); });
+        const c = ל.squareCrop(img.naturalWidth, img.naturalHeight, 128), cv = document.createElement('canvas'); cv.width = cv.height = 128;
+        cv.getContext('2d').drawImage(img, c.sx, c.sy, c.s, c.s, 0, 0, 128, 128); URL.revokeObjectURL(img.src);
+        store(PHOTO_KEY, cv.toDataURL('image/jpeg', .82)); profileSync(); renderAll(); mapDraw();
+        toast('✓ התמונה נשמרה' + (clActive() ? '. החברים יראו אותך איתה במפה' : '')); res(true);
+      }catch(e){ toast('התמונה לא נפתחה', {err: true}); res(false); }
+    };
+    inp.click();
+  });
+}
+async function photoMenu(){
+  sheet('📷 התמונה שלי', [['📷 בחירת תמונה', pickPhoto], myPhoto() && ['🗑 הסרת התמונה', () => { store(PHOTO_KEY, null); profileSync(); renderAll(); mapDraw(); }]],
+    'תמונת פנים ברורה. החברים רואים אותך איתה במפה ובקבוצה');
+}
+/** הפרופיל שלי בקבוצה (שם ותמונה): מעדכנים רק כשמשהו השתנה */
+function profileSync(){
+  const g = clActive(); if(!g || !CL.user || !CL.g[g]?.ready?.profile) return;
+  const mine = grp('profile').find(r => r.id === CL.user.uid), ph = myPhoto(), nm = clMyName();
+  if(!mine || (mine.photo || '') !== ph || mine.name !== nm) grpPut('profile', {id: CL.user.uid, uid: CL.user.uid, name: nm, photo: ph});
+}
+/** מי שבקבוצה ובלי תמונה: שואלים פעם אחת */
+async function askPhotoOnce(){
+  if(myPhoto() || store(PFX + 'נשאל-תמונה') || !clActive()) return;
+  store(PFX + 'נשאל-תמונה', '1');
+  if(await sure('להוסיף תמונת פנים? החברים בקבוצה יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) pickPhoto();
 }
 async function editMyName(){
   const r = await ask('השם שלי', [{label: 'מה שחברי הקבוצה רואים', value: D.config.userName || '', req: true}], {ok: 'שמירה'});
@@ -907,6 +973,8 @@ async function clCreate(){
   const name = clClean(r[0]), code = clClean(r[1]), key = clNameKey(code);
   if(key.replace(/[\s-]/g, '').length < 2) return toast('שם ייחודי קצר מדי', {err: true});
   const me = await clAskName(); if(!me) return;
+  if(!myPhoto() && await sure('להוסיף תמונת פנים? החברים יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) await pickPhoto();
+  store(PFX + 'נשאל-תמונה', '1');
   try{
     const f = await clLoad(), u = await clUser();
     if((await f.fs.getDoc(clNameRef(key))).exists()) return toast(`"${code}" תפוס. צריך שם ייחודי אחר`, {err: true});
@@ -928,6 +996,8 @@ async function clJoin(){
   if(!r) return;
   const key = clNameKey(r[0]); if(!key) return;
   const me = await clAskName(); if(!me) return;
+  if(!myPhoto() && await sure('להוסיף תמונת פנים? החברים יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) await pickPhoto();
+  store(PFX + 'נשאל-תמונה', '1');
   try{
     const f = await clLoad(), u = await clUser(), n = await f.fs.getDoc(clNameRef(key));
     if(!n.exists()) return toast(`"${clClean(r[0])}" לא נמצאה`, {err: true});
@@ -1020,18 +1090,19 @@ function clReqClick(e){
   }
   return false;
 }
-const CL_STATUS = {on: '🟢 מחובר', connecting: '⏳ מתחבר…', error: '🔴 ', offline: '✈️ ללא אינטרנט: השינויים נשמרים בטלפון', off: ''};
+const CL_STATUS = {on: '🟢 מחובר', connecting: '<span class="spin"></span> מתחבר…', error: '🔴 ', offline: '✈️ ללא אינטרנט: השינויים נשמרים בטלפון', off: ''};
 function renderPfShare(){
   const box = $('pf-share'); if(!box) return;
   const s = clState(), l = s.lists[0];
   const row = (attr, i, t, sub, side) => `<button type="button" class="more-row" ${attr}><span class="i">${i}</span><span class="b"><span class="t">${t}</span><span class="s">${sub}</span></span><span class="side">${side || '‹'}</span></button>`;
   let h = clReqsHtml();
   h += row('data-myname="1"', '👤', 'השם שלי', esc((D.config.userName || '').trim() || 'עוד לא נבחר') + ' · מה שחברים רואים', '✏️');
+  h += row('data-photo="1"', myPhoto() ? avatar({uid: 'me', me: true, name: clMyName()}) : '📷', 'התמונה שלי', myPhoto() ? 'מופיעה במפה ובקבוצה' : 'עוד אין. החברים יראו אותך איתה במפה', '✏️');
   if(l){
     const mem = members();
     h += row(`data-m="${esc(l.gid)}"`, '👥', esc(l.name), [l.code ? '🔗 ' + esc(l.code) : '', mem.length ? mem.length + ' חברים' : ''].filter(Boolean).join(' · '));
     h += `<div class="card"><div class="members">${mem.map(m => `<span style="display:flex;flex-direction:column;align-items:center;gap:3px;font-size:12px">${avatar(m)}${esc(m.name)}${m.me ? ' (אני)' : ''}</span>`).join('')}</div>
-      <div class="note">${esc(CL_STATUS[CL.status] || '')}${CL.status === 'error' ? esc(CL.err) : ''}</div></div>`;
+      <div class="note">${CL_STATUS[CL.status] || ''}${CL.status === 'error' ? esc(CL.err) + ' <button class="btn" type="button" data-retry="1">↻ נסה שוב</button>' : ''}</div></div>`;
   }
   h += s.pend.map(p => row(`data-pend="${esc(p.gid)}"`, '⏳', esc(p.name), 'מחכה לאישור', '✕')).join('');
   if(!l && !s.pend.length) h += `<div class="btns"><button class="btn primary" type="button" data-create="1">✨ יצירת קבוצה</button><button class="btn" type="button" data-join="1">🔗 הצטרפות</button></div>`;
@@ -1041,8 +1112,10 @@ function renderPfShare(){
 $('pf-share').onclick = e => {
   if(clReqClick(e)) return;
   const b = e.target.closest('button'); if(!b) return;
+  if(b.dataset.retry) return clRetryNow();
   if(b.dataset.info) return clInfo();
   if(b.dataset.myname) return editMyName();
+  if(b.dataset.photo) return photoMenu();
   if(b.dataset.create) return clCreate();
   if(b.dataset.join) return clJoin();
   if(b.dataset.pend) return clCancelReq(b.dataset.pend);
@@ -1085,7 +1158,7 @@ function groupData(col, recs){
 const initials = n => String(n || '?').trim().split(/\s+/).map(w => w[0]).join('').slice(0, 2);
 const AV_COLORS = ['#1565C0', '#C62828', '#2E7D32', '#6A1B9A', '#EF6C00', '#00838F'];
 const avColor = u => AV_COLORS[Math.abs([...String(u || '')].reduce((h, c) => (h * 31 + c.charCodeAt(0)) | 0, 0)) % AV_COLORS.length];
-const avatar = m => `<span class="av" style="background:${avColor(m.uid)}">${esc(initials(m.name))}</span>`;
+const avatar = m => { const ph = photoOf(m.me ? 'me' : m.uid); return ph ? `<span class="av" style="background-image:url('${ph}')" aria-label="${esc(m.name)}"></span>` : `<span class="av" style="background:${avColor(m.uid)}">${esc(initials(m.name))}</span>`; };
 
 /* ---------- ערכת צבעים וגודל תצוגה (מהתבנית) ---------- */
 const accentNow = () => D.config.accent || '#1565C0';
@@ -1110,15 +1183,14 @@ function applyTheme(){
 /* ---------- ניווט בין המסכים ---------- */
 let screen = 'sched';
 const SCREENS = ['sched', 'map', 'perf', 'warm', 'files', 'prefs'];
-const HERO = {sched: 'Dolomites 2027', map: 'Dolomites 2027', perf: 'ביצועים', warm: 'חימום', files: 'הקבצים שלי', prefs: 'הגדרות'};
 function show(s){
   if(!SCREENS.includes(s)) s = 'sched';
+  if(s !== 'perf') pdFromSched = false;
   if(s === 'prefs' && screen !== 'prefs') pfPage = null;
   screen = s;
   for(const x of SCREENS) $('scr-' + x).hidden = x !== s;
   // ההגדרות והקבצים: רק בלשונית לו"ז (בקשת נדב, 6.12.2026)
-  $('hero-btns').hidden = s !== 'sched';
-  $('hero').classList.toggle('small', s === 'map' || s === 'files' || s === 'prefs');
+  $('hero').hidden = s !== 'sched';
   $('fab').hidden = !['sched', 'files'].includes(s);
   $('fab').setAttribute('aria-label', s === 'files' ? 'הוספת קובץ' : 'פעילות חדשה');
   document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.scr === s));
@@ -1127,9 +1199,9 @@ function show(s){
   if(s === 'map') setTimeout(() => { mapResize(); mapDraw(); }, 30);
 }
 function renderHero(){
-  $('hero-h').textContent = HERO[screen] || 'Dolomites 2027';
-  const now = Date.now(), d = today();
-  $('hero-sub').textContent = (screen === 'sched' || screen === 'map' ? dayLong(d) + ' • ' : '') + clockAt(now);
+  const now = Date.now(), d = today(), i = tripIdx(d);
+  $('hero-h').textContent = i >= 0 ? 'Dolomites · ' + dayLetter(d) : 'Dolomites 2027';
+  $('hero-sub').textContent = dayLong(d) + ' • ' + clockAt(now);
 }
 function renderAll(){
   applyNav(); renderHero(); updBadge();
@@ -1407,7 +1479,7 @@ function renderSched(){
   $('sc-days').innerHTML = ל.TRIP.days.map(d => `<button type="button" data-day="${d}" class="${d === scDay ? 'on' : ''}">${d === ns.day && ns.phase === 'during' ? '● ' : ''}${esc(dayLetter(d))} · ${esc(dayShort(d))}</button>`).join('');
   // עכשיו
   const n = $('sc-now');
-  if(ns.phase === 'empty') n.innerHTML = `<span class="pill">הלו״ז ריק</span><div class="t">אין פעילויות</div><div class="s">＋ מוסיף פעילות</div>`;
+  if(ns.phase === 'empty') n.innerHTML = `<span class="pill">הלו״ז ריק</span><div class="t">אין פעילויות</div><div class="s">+ מוסיף פעילות</div>`;
   else if(ns.phase === 'before') n.innerHTML = `<span class="pill plain" style="background:rgba(255,255,255,.18);color:#fff">לפני הטיול</span><div class="t">✈️ עוד ${esc(ל.durText(ns.toTrip))}</div>
     <div class="s">${esc(ל.TRIP.name)} · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))}</div><div class="bar"><i style="width:0%"></i></div>`;
   else if(ns.phase === 'after') n.innerHTML = `<span class="pill plain" style="background:rgba(255,255,255,.18);color:#fff">הטיול הסתיים</span><div class="t">🏁 היה מעולה!</div><div class="s">הסיכום בביצועים ← היסטוריה</div>`;
@@ -1434,7 +1506,7 @@ function renderSched(){
     const st = a.status === 'cancelled' ? 'cancelled' : a.id === curId ? 'cur' : (dayPast || past.has(a.id) || a.status === 'done') ? 'past' : '';
     const docs = ל.actDocs(D.docs, a.id).length, extra = [a.note, a.plan && '🗺️ ' + planName(a.plan), docs && '📎 ' + docs, a.meet && '📍 ' + (a.meet.n || 'מפגש')].filter(Boolean).join(' · ');
     return `<li class="${st}${warn.has(a.id) ? ' warn' : ''}" data-act="${esc(a.id)}"><span class="i">${esc(ל.KIND_ICON[a.kind] || '•')}</span><span class="t">${esc(a.title)}${extra ? `<small>${esc(extra)}</small>` : ''}</span><span class="d"></span><span class="h">${esc(actTimeText(a))}</span></li>`;
-  }).join('') : '<li class="empty" style="display:block">אין פעילויות ביום הזה. ＋ מוסיף</li>';
+  }).join('') : '<li class="empty" style="display:block">אין פעילויות ביום הזה. + מוסיף</li>';
   const ds = dayStatsFor(scDay);
   $('sc-sum').textContent = ds ? ל.daySummaryLine(ds) : '';
   // שני המלבנים
@@ -1452,7 +1524,8 @@ $('sc-days').onclick = e => { const b = e.target.closest('[data-day]'); if(b){ s
 $('sc-list').onclick = e => { const li = e.target.closest('[data-act]'); if(li) actSheet(li.dataset.act); };
 $('sc-twin').onclick = e => { const c = e.target.closest('[data-act]'); if(c && c.dataset.act) actSheet(c.dataset.act); };
 $('sc-alert').onclick = e => { if(clReqClick(e)) return; if(e.target.closest('[data-gomeet]')){ show('map'); navToMeet(); } };
-$('sc-edit').onclick = () => { perfTab = 'plan'; planTab = 'days'; pdDay = scDay; show('perf'); };
+$('sc-edit').onclick = () => { perfTab = 'plan'; planTab = 'days'; pdDay = scDay; pdFromSched = true; show('perf'); };
+var pdFromSched = false;
 $('sc-now').onclick = () => { const c = nowSt().cur; if(c) actSheet(c.a.id); };
 onHold($('sc-list'), '[data-act]', el => openAct(el.dataset.act));
 
@@ -1572,7 +1645,7 @@ function renderFiles(){
     const a = d.act && acts.get(d.act);
     return `<li data-doc="${esc(d.id)}"><span class="ic">${docIcon(d)}</span><span style="flex:1;min-width:0"><b style="display:block">${esc(d.name)}</b><small class="muted">${[a && '🔗 ' + dayLetter(a.day) + ' · ' + a.title, d.note, ל.sizeText(d.size)].filter(Boolean).map(esc).join(' · ')}</small></span><button type="button" class="x" data-more="${esc(d.id)}" aria-label="פעולות" style="border:0;background:none;font-size:18px">⋯</button></li>`;
   }).join('')}</ul></div>`).join('')
-    : `<div class="card empty">${v.total ? 'לא נמצא' : '📁 עוד אין קבצים.<br>＋ למטה: כרטיסי טיסה, אישורי מלון, ביטוח, סקי פס…'}</div>`;
+    : `<div class="card empty">${v.total ? 'לא נמצא' : '📁 עוד אין קבצים.<br>+ למטה: כרטיסי טיסה, אישורי מלון, ביטוח, סקי פס…'}</div>`;
 }
 $('fl-cats').onclick = e => { const b = e.target.closest('[data-c]'); if(b){ flCat = b.dataset.c; renderFiles(); } };
 $('fl-q').oninput = () => { flQ = $('fl-q').value; renderFiles(); };
@@ -1665,6 +1738,8 @@ const edgeProj = i => edgePts.get(i) || (edgePts.set(i, G.edges[i].g.map(([la, l
 const TERR = (() => { const r = ל.terrainRect(TERRAIN, Z0), img = new Image(); img.src = TERRAIN.img; img.onload = () => mapDraw(); return {r, img}; })();
 const HOME = (() => { const c = ל.elChain(G, MAP.home); const n = c ? G.nodes[c.nodes[0]] : null; return n ? PJ(n.lat, n.lon) : PJ(MAP.hotel.lat, MAP.hotel.lon); })();
 const LIFT_STROKE = '#30343B';
+// צבע התוכנית והניווט: סגול-ורוד, כדי שלא יתבלבל עם מסלול כחול (בקשת נדב)
+const PLAN_COL = '#C026D3', PLAN_DONE = '#EBB4F2', PLAN_GLOW = 'rgba(192,38,211,.35)';
 
 /* --- תצוגה: v = {z, cx, cy} (מרכז בפיקסלים של זום 13) --- */
 function mkView(cv){ return {cv, ctx: cv.getContext('2d'), z: 13.6, cx: HOME[0], cy: HOME[1], W: 0, H: 0, dpr: 1}; }
@@ -1681,7 +1756,7 @@ const toWorld = (v, x, y) => [(x - v.W / 2) / sc(v) + v.cx, (y - v.H / 2) / sc(v
 const toLL = (v, x, y) => { const w = toWorld(v, x, y), s = 2 ** Z0; return ל.unproject(w[0], w[1], Z0); };
 function zoomAt(v, f, x, y){
   const before = toWorld(v, x, y);
-  v.z = Math.max(11, Math.min(17.5, v.z + Math.log2(f)));
+  v.z = Math.max(11, Math.min(19, v.z + Math.log2(f)));
   const after = toWorld(v, x, y);
   v.cx += before[0] - after[0]; v.cy += before[1] - after[1];
 }
@@ -1742,9 +1817,32 @@ function drawMap(v, o){
   for(const e of ELS) if(e.lift && vis(e)){
     line(e.pts, lw * .9 + 1.5, 'rgba(255,255,255,.8)');
     line(e.pts, Math.max(1.4, lw * .6), LIFT_STROKE, [6, 4]);
-    if(v.z >= 13.2) for(const p of [e.pts[0], e.pts[e.pts.length - 1]]){ const q = toScr(v, p); c.beginPath(); c.arc(q[0], q[1], 3, 0, 7); c.fillStyle = LIFT_STROKE; c.fill(); }
   }
-  c.setLineDash([]); c.globalAlpha = 1;
+  c.setLineDash([]);
+  // חיצים בכיוון הגלישה על כל מסלול (מזום 14)
+  if(v.z >= 14) for(const e of ELS) if(!e.lift && vis(e) && e.x.d !== 'connection'){
+    const P = e.pts.map(q => toScr(v, q)); let acc = 40;
+    for(let i = 0; i < P.length - 1; i++){
+      const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], L = Math.hypot(dx, dy); if(!L) continue;
+      for(; acc < L; acc += 110){
+        const x = P[i][0] + dx * acc / L, y = P[i][1] + dy * acc / L, a = Math.atan2(dy, dx), k = 5 + lw * .4;
+        c.beginPath(); c.moveTo(x - k * Math.cos(a - .55), y - k * Math.sin(a - .55)); c.lineTo(x, y); c.lineTo(x - k * Math.cos(a + .55), y - k * Math.sin(a + .55));
+        c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.stroke();
+      }
+      acc -= L;
+    }
+  }
+  // תחנות רכבל: תחתונה (עיגול) ועליונה (משולש), וגובה בכל תחנה (מזום 14.5)
+  if(v.z >= 13.6) for(const e of ELS) if(e.lift && vis(e)){
+    const b = toScr(v, e.pts[0]), t = toScr(v, e.pts[e.pts.length - 1]);
+    c.beginPath(); c.arc(b[0], b[1], 4.5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = LIFT_STROKE; c.stroke();
+    c.beginPath(); c.moveTo(t[0], t[1] - 6.5); c.lineTo(t[0] + 5.5, t[1] + 3.5); c.lineTo(t[0] - 5.5, t[1] + 3.5); c.closePath(); c.fillStyle = LIFT_STROKE; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    if(v.z >= 15 && e.x.e){
+      c.font = '600 9.5px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+      for(const [q, h] of [[b, e.x.e[0]], [t, e.x.e[1]]]){ const s2 = Math.round(h) + ' מ׳', w = c.measureText(s2).width + 6; c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, q[0] - w / 2, q[1] + 8, w, 13, 4); c.fill(); c.fillStyle = '#30343B'; c.fillText(s2, q[0], q[1] + 15); }
+    }
+  }
+  c.globalAlpha = 1;
   // הקלטה (מפת מהירויות)
   if(o.track) for(const l of o.track){ line(l.g.map(([la, lo]) => PJ(la, lo)), lw + 1.5, l.color === 'lift' ? '#555' : l.color === 'other' ? 'rgba(80,80,80,.5)' : l.color, l.color === 'lift' ? [5, 4] : null); }
   c.setLineDash([]);
@@ -1752,14 +1850,14 @@ function drawMap(v, o){
   if(o.route){
     const done = new Set(o.done || []);
     for(const i of o.route){ const p = edgeProj(i); line(p, lw + 6, 'rgba(255,255,255,.95)'); }
-    for(const i of o.route){ const p = edgeProj(i), e = G.edges[i]; line(p, lw + 2.5, done.has(i) ? '#9BB3CF' : e.kind === 'walk' ? '#2F7BFF' : '#2F7BFF', e.kind === 'lift' || e.kind === 'walk' ? [7, 5] : null); }
+    for(const i of o.route){ const p = edgeProj(i), e = G.edges[i]; line(p, lw + 2.5, done.has(i) ? PLAN_DONE : PLAN_COL, e.kind === 'lift' || e.kind === 'walk' ? [7, 5] : null); }
     c.setLineDash([]);
     if(o.route.length){ const f = toScr(v, edgeProj(o.route[0])[0]), l0 = edgeProj(o.route[o.route.length - 1]), t = toScr(v, l0[l0.length - 1]);
-      dot(c, f, 7, '#2E9E5B'); pin(c, t, '#2F7BFF', '🏁'); }
+      dot(c, f, 7, '#2E9E5B'); pin(c, t, PLAN_COL, '🏁'); }
   }
   // נבחר
   if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel); line(e.pts, lw + 9, 'rgba(255,214,0,.55)'); line(e.pts, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555', e.lift ? [6, 4] : null); c.setLineDash([]); }
-  if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, 'rgba(47,123,255,.55)'); } }
+  if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
   // מספרים ושמות
   if(v.z >= 13.4){
     c.font = '600 10px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -1779,24 +1877,40 @@ function drawMap(v, o){
   if(o.point){ const q = toScr(v, PJ(o.point.lat, o.point.lon)); pin(c, q, '#D32F2F', '📍'); }
   for(const f of o.friends || []){
     const q = toScr(v, PJ(f.lat, f.lon)), stale = Date.now() - f.t > 5 * 60e3;
-    c.globalAlpha = stale ? .55 : 1;
-    c.beginPath(); c.arc(q[0], q[1], 15, 0, 7); c.fillStyle = '#fff'; c.fill();
-    c.beginPath(); c.arc(q[0], q[1], 12.5, 0, 7); c.fillStyle = avColor(f.uid); c.fill();
-    c.fillStyle = '#fff'; c.font = '700 11px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(initials(f.name), q[0], q[1] + .5);
-    label(c, q[0], q[1] + 26, f.name + (stale ? ' · ' + ל.durText(Date.now() - f.t) : ''), '#13233B');
+    c.globalAlpha = stale ? .6 : 1;
+    face(c, q, 15, stale ? '#9AA7B8' : avColor(f.uid), photoOf(f.uid), initials(f.name), avColor(f.uid), stale ? null : f.st);
+    label(c, q[0], q[1] + 29, f.name + (stale ? ' · לפני ' + ל.durText(Date.now() - f.t) : ' · ' + (ל.STATUS_HE[f.st] || '')), '#13233B');
     c.globalAlpha = 1;
   }
   if(o.me){
-    const q = toScr(v, PJ(o.me.lat, o.me.lon)), acc = (o.me.acc || 0) * s / (156543.03 * Math.cos(o.me.lat * Math.PI / 180) / 2 ** Z0);
+    const q = toScr(v, PJ(o.me.lat, o.me.lon)), acc = (o.me.acc || 0) * s / (156543.03 * Math.cos(o.me.lat * Math.PI / 180) / 2 ** Z0), old = Date.now() - o.me.t > 5 * 60e3;
     if(acc > 12){ c.beginPath(); c.arc(q[0], q[1], acc, 0, 7); c.fillStyle = 'rgba(47,123,255,.12)'; c.fill(); }
-    c.beginPath(); c.arc(q[0], q[1], 9, 0, 7); c.fillStyle = '#fff'; c.fill();
-    c.beginPath(); c.arc(q[0], q[1], 6.5, 0, 7); c.fillStyle = Date.now() - o.me.t > 5 * 60e3 ? '#8A99AD' : '#2F7BFF'; c.fill();
+    const ph = myPhoto();
+    if(ph) face(c, q, 15, old ? '#8A99AD' : '#2F7BFF', ph, '', '#2F7BFF', old ? null : o.me.st);
+    else { c.beginPath(); c.arc(q[0], q[1], 9, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(q[0], q[1], 6.5, 0, 7); c.fillStyle = old ? '#8A99AD' : '#2F7BFF'; c.fill(); }
   }
   if(o.replay){ const q = toScr(v, PJ(o.replay.lat, o.replay.lon)); dot(c, q, 8, '#FF3B30'); }
   // קרדיט
   c.font = '9px Rubik, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillStyle = 'rgba(20,30,45,.75)';
   c.fillText(topo ? '© OpenStreetMap · OpenTopoMap (CC-BY-SA)' : '© OpenStreetMap · Terrarium', 6, v.H - 4);
 }
+const PIMG = new Map();
+function photoImg(src){
+  if(!src) return null;
+  let i = PIMG.get(src); if(!i){ i = new Image(); i.onload = () => mapDrawSoon(); i.src = src; PIMG.set(src, i); }
+  return i.complete && i.naturalWidth ? i : null;
+}
+/** עיגול עם תמונת פנים (או ראשי תיבות), טבעת בצבע, ותג מצב קטן (⛷️ 🚡 ⏳ 🚶 ☕) */
+function face(c, q, r, ring, src, txt, col, st){
+  c.beginPath(); c.arc(q[0], q[1], r + 3, 0, 7); c.fillStyle = ring; c.fill();
+  const im = photoImg(src);
+  c.save(); c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.clip();
+  if(im) c.drawImage(im, q[0] - r, q[1] - r, r * 2, r * 2);
+  else { c.fillStyle = col; c.fillRect(q[0] - r, q[1] - r, r * 2, r * 2); c.fillStyle = '#fff'; c.font = `700 ${Math.round(r * .8)}px Rubik, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(txt, q[0], q[1] + .5); }
+  c.restore();
+  if(st && ST_IC[st]){ const b = [q[0] + r * .78, q[1] - r * .78]; c.beginPath(); c.arc(b[0], b[1], 9, 0, 7); c.fillStyle = '#fff'; c.fill(); c.font = '11px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(ST_IC[st], b[0], b[1] + 1); }
+}
+const ST_IC = {ski: '⛷️', lift: '🚡', queue: '⏳', walk: '🚶', rest: '☕'};
 function rr(c, x, y, w, h, r){ c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }
 function dot(c, q, r, col){ c.beginPath(); c.arc(q[0], q[1], r + 2.5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fillStyle = col; c.fill(); }
 function pin(c, q, col, ic){
@@ -1810,7 +1924,7 @@ function label(c, x, y, t, col){
 }
 /** מה ליד הלחיצה: חבר, מפגש, מסלול/רכבל (במרחק מסך) */
 function hitTest(v, x, y, o){
-  for(const f of o.friends || []){ const q = toScr(v, PJ(f.lat, f.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 20) return {kind: 'friend', f}; }
+  for(const f of o.friends || []){ const q = toScr(v, PJ(f.lat, f.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'friend', f}; }
   if(o.meet){ const q = toScr(v, PJ(o.meet.lat, o.meet.lon)); if(Math.hypot(q[0] - x, q[1] - y + 28) < 20) return {kind: 'meet'}; }
   if(o.me){ const q = toScr(v, PJ(o.me.lat, o.me.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 16) return {kind: 'me'}; }
   let best = null;
@@ -1865,7 +1979,7 @@ const mapOpts = () => {
   const plan = mapTab !== 'map' ? live(D.plans).find(p => p.id === mapTab) : null;
   const pc = plan ? planCompiled(plan) : null;
   return {
-    sel: mapSel, point: mapPoint, meet: ל.meetActive(grp('meet'), Date.now()), me: myPos(), friends: friendsLive(),
+    sel: mapSel, point: mapPoint, meet: ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
     route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, done: NAV ? NAV.st.done : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
   };
@@ -1873,8 +1987,7 @@ const mapOpts = () => {
 function mapDraw(){ if(screen === 'map') requestDraw(MV, {draw: () => drawMap(MV, mapOpts())}); }
 let mdT = 0; function mapDrawSoon(){ clearTimeout(mdT); mdT = setTimeout(() => { mapDraw(); if($('dlg-plan').open) edDraw(); }, 120); }
 function mapResize(){
-  const h = $('hero').getBoundingClientRect();
-  $('map-wrap').style.top = (document.documentElement.classList.contains('chrome-off') ? 0 : Math.max(0, h.bottom)) + 'px';
+  $('map-wrap').style.top = document.documentElement.classList.contains('chrome-off') ? '0px' : '';
   mapDraw(); if($('dlg-plan').open) edDraw();
 }
 function chromeOff(on){
@@ -1969,10 +2082,12 @@ function popHtml(){
     const drop = x.e ? Math.round(x.e[0] - x.e[1]) : null;
     return `<h3>${diffBadge(x)} ${esc(ל.elName(x))}</h3>${he ? `<div class="he">${esc(he)}</div>` : ''}
       <div class="row">${x.t ? `<span>${esc(ל.LIFT_NAME[x.t] || 'רכבל')}</span>` : `<span>${esc(ל.DIFF_NAME[x.d] || '')}</span>`}<span>📏 <b>${bdi(km(x.len || 0) + ' ק״מ')}</b></span>
-        ${drop ? `<span>${x.t ? '↑' : '↓'} <b>${bdi(Math.abs(drop) + ' מ׳')}</b></span>` : ''}${x.dur ? `<span>⏱ <b>${bdi(Math.round(x.dur / 60) + ' דק׳')}</b></span>` : ''}<span>${esc(area)}</span></div>
+        ${drop ? `<span>${x.t ? '↑' : '↓'} <b>${bdi(Math.abs(drop) + ' מ׳')}</b></span>` : ''}${x.dur ? `<span>⏱ <b>${bdi(Math.round(x.dur) + ' דק׳')}</b></span>` : ''}<span>${esc(area)}</span></div>
+      ${(() => { const r = !x.t && ל.routeRecords(allRuns()).find(q => q.key === x.id); const one = !x.t && allRuns().filter(q => q.el === x.id && q.els?.length <= 1);
+        return r ? `<div class="row">🏆 השיא שלי: <b>${mmss(r.best.sec * 1000)}</b> · ${r.n} פעמים</div>` : one && one.length ? `<div class="row">⛷️ גלשתי פעם אחת: ${mmss(one[0].sec * 1000)}</div>` : ''; })()}
       ${ל.needsSuperski(MAP, x) && pref('pass') === 'local' ? '<div class="alert soon">🎫 צריך Dolomiti Superski (לא בסקי פס המקומי)</div>' : ''}
       ${x.t ? `<div class="row">היום: <b>${st === 'open' ? '🟢 פתוח' : st === 'closed' ? '🔴 סגור' : '⚪ לא ידוע'}</b> <span class="opts"><button type="button" data-lift="open">פתוח</button><button type="button" data-lift="closed">סגור</button></span></div>` : ''}
-      <div class="btns"><button class="btn primary" type="button" data-pop="navel">🧭 ניווט לכאן</button><button class="btn" type="button" data-pop="toplan">＋ לתוכנית</button></div>`;
+      <div class="btns"><button class="btn primary" type="button" data-pop="navel">🧭 ניווט לכאן</button><button class="btn" type="button" data-pop="toplan">+ לתוכנית</button></div>`;
   }
   if(popKind === 'point'){
     if(!mapPoint) return '';
@@ -2070,8 +2185,8 @@ function markLift(el, status){
 }
 function addToPlanMenu(el){
   const ps = ל.plansSorted(D.plans);
-  sheet('＋ הוספה לתוכנית', [...ps.map(p => [p.name, () => { savePlans([Object.assign({}, p, {els: [...(p.els || []), el]})]); toast('✓ נוסף ל' + p.name); }]),
-    ['＋ תוכנית חדשה', async () => { const p = await planCreate(false); if(p){ savePlans([Object.assign({}, p, {els: [el]})]); toast('✓ נוצרה ' + p.name); } }]]);
+  sheet('+ הוספה לתוכנית', [...ps.map(p => [p.name, () => { savePlans([Object.assign({}, p, {els: [...(p.els || []), el]})]); toast('✓ נוסף ל' + p.name); }]),
+    ['+ תוכנית חדשה', async () => { const p = await planCreate(false); if(p){ savePlans([Object.assign({}, p, {els: [el]})]); toast('✓ נוצרה ' + p.name); } }]]);
 }
 
 /* --- חברים: המיקומים מהקבוצה (רק מי שמשתף), בלי אני --- */
@@ -2285,10 +2400,32 @@ async function analyze(d){
       segs: a.segs.map(s => ({k: s.k, run: s.run, el: s.el, els: s.els, t0: s.t0, t1: s.t1, fixed: s.fixed}))};
     store(SUM_KEY, JSON.stringify(SUM));
     shareDayStats(d);
+    if(d === today()) recordCheck();
   }
   return ANA[d];
 }
 const dayStatsFor = d => SUM[d]?.stats || null;
+/** כל הירידות מכל הימים (לשיפור זמנים) */
+const allRuns = () => Object.keys(SUM).sort().flatMap(d => SUM[d]?.stats?.runList || []);
+/** אחרי ירידה: שיא אישי באותה ירידה? הודעה וקול, פעם אחת לכל ירידה */
+function recordCheck(){
+  const runs = allRuns(), said = new Set(storeJson(PFX + 'שיאים-הוכרזו', []));
+  let ch = false;
+  for(const r of runs.filter(r => Date.now() - r.t0 < 3600e3 && !said.has(r.t0))){
+    said.add(r.t0); ch = true;
+    const nr = ל.newRecord(runs.filter(x => x.t0 < r.t0), r);
+    if(nr && nr.by >= 1){ const t = `🏆 שיא אישי ב${ל.nameHe(G.el(r.el)?.n) || nr.name}: ${mmss(nr.sec * 1000)} (מהר יותר ב-${Math.round(nr.by)} שנ׳)`;
+      toast(t, {ms: 6000}); speak('שיא אישי! מהר יותר ב' + Math.round(nr.by) + ' שניות'); }
+  }
+  if(ch) store(PFX + 'שיאים-הוכרזו', JSON.stringify([...said].slice(-500)));
+}
+function recordsHtml(){
+  const rr = ל.routeRecords(allRuns()); if(!rr.length) return '';
+  return `<div class="card"><h2>🏆 שיפור זמנים<span class="side">ירידות שגלשתי יותר מפעם אחת</span></h2><table class="tbl"><tr><th>ירידה</th><th>פעמים</th><th>שיא</th><th>אחרונה</th><th>שינוי</th></tr>
+    ${rr.slice(0, 12).map(r => `<tr><td><span class="dbadge" style="background:${ל.DIFF_COLOR[r.d] || '#777'}">${esc(G.el(r.el)?.r || '')}</span> ${esc(ל.nameHe(G.el(r.el)?.n) || r.name)}</td><td>${r.n}</td><td><b>${mmss(r.best.sec * 1000)}</b></td><td>${mmss(r.last.sec * 1000)}${r.isBest ? ' 🏆' : ''}</td>
+      <td style="color:${r.diff < 0 ? 'var(--ok)' : r.diff > 0 ? 'var(--bad)' : 'inherit'}">${r.diff ? (r.diff < 0 ? '▼ ' : '▲ ') + Math.abs(Math.round(r.diff)) + ' שנ׳' : '='}</td></tr>`).join('')}</table>
+    <div class="note">▼ ירוק: מהר יותר מהפעם הקודמת. נספרות רק ירידות מלאות (לפחות 85% מהאורך)</div></div>`;
+}
 let anT = 0, anLast = 0;
 function analyzeSoon(force){
   clearTimeout(anT);
@@ -2352,7 +2489,7 @@ function statsHtml(){
   const runs = st.runList.slice(-8).reverse();
   if(runs.length) h += `<div class="card"><h2>⛷️ הגלישות האחרונות</h2><table class="tbl"><tr><th>מסלול</th><th>שעה</th><th>מרחק</th><th>ממוצעת</th><th>שיא</th></tr>
     ${runs.map(r => `<tr class="click" data-run="${r.t0}"><td><span class="dbadge" style="background:${ל.DIFF_COLOR[r.d] || '#777'}">${esc((G.el(r.el)?.r) || '')}</span> ${esc(ל.nameHe(G.el(r.el)?.n) || r.name)}</td><td>${esc(clockAt(r.t0))}</td><td>${bdi(km(r.dist))}</td><td>${bdi(r.avg.toFixed(1))}</td><td>${bdi(r.max.toFixed(1))}</td></tr>`).join('')}</table><div class="note">לחיצה: הירידה במפה</div></div>`;
-  return h + boardHtml();
+  return h + recordsHtml() + boardHtml();
 }
 function boardHtml(){
   if(!clActive()) return '';
@@ -2392,6 +2529,7 @@ $('perf-body').addEventListener('click', async e => {
     const f = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * 320 - 30) / (320 - 36))); return replayDay(stDay, t0 + f * (t1 - t0)); }
   const rn = t.closest('[data-run]'); if(rn) return replayDay(stDay === 'all' ? ל.localParts(+rn.dataset.run, ל.TZ_IT).date : stDay, +rn.dataset.run, true);
   // תכנון
+  if(t.closest('[data-backsched]')){ pdFromSched = false; scDay = pdDay; show('sched'); return; }
   const ptab = t.closest('[data-plantab]'); if(ptab){ planTab = ptab.dataset.plantab; renderPerf(); return; }
   const pd = t.closest('[data-pdday]'); if(pd){ pdDay = pd.dataset.pdday; renderPerf(); return; }
   const mv = t.closest('[data-actmv]'); if(mv){ const [id, dir] = mv.dataset.actmv.split(':'); const ids = ל.dayActs(D.sched, pdDay).map(a => a.id), i = ids.indexOf(id), j = i + +dir;
@@ -2431,6 +2569,7 @@ function planTabHtml(){
   let h = `<div class="seg" style="margin-top:0"><button type="button" data-plantab="days" class="${planTab === 'days' ? 'on' : ''}">📅 ימים (לו״ז)</button><button type="button" data-plantab="plans" class="${planTab === 'plans' ? 'on' : ''}">🗺️ מסלולים</button></div>`;
   if(planTab === 'days'){
     if(!pdDay) pdDay = scDay || scDefaultDay();
+    if(pdFromSched) h = `<button class="btn primary wide" type="button" data-backsched="1" style="margin-bottom:10px">✓ סיום עריכה · חזרה ללו״ז</button>` + h;
     const acts = ל.dayActs(D.sched, pdDay), warn = new Set(ל.dayWarnings(D.sched, pdDay).map(w => w.id));
     h += `<div class="chips">${ל.TRIP.days.map(d => `<button type="button" data-pdday="${d}" class="${d === pdDay ? 'on' : ''}">${esc(dayLetter(d))} · ${esc(dayShort(d))}</button>`).join('')}</div>
       <div class="card"><h2>📅 ${esc(dayLong(pdDay))}<span class="side">${esc(ל.DAY_TITLES[pdDay] || '')}</span></h2>
@@ -2438,12 +2577,12 @@ function planTabHtml(){
         <span class="n" data-editact="${esc(a.id)}" style="cursor:pointer">${esc(a.title)}${a.status === 'cancelled' ? ' (בוטל)' : ''}</span>
         <button type="button" data-actmv="${esc(a.id)}:-1" aria-label="למעלה"${i ? '' : ' disabled'}>▲</button><button type="button" data-actmv="${esc(a.id)}:1" aria-label="למטה"${i < acts.length - 1 ? '' : ' disabled'}>▼</button></li>`).join('') || '<li>אין פעילויות</li>'}</ul>
       <div class="note">▲▼ מחליפים סדר (השעות נשארות במקומן). לחיצה על פעילות: עריכה, שינוי שעה (עם אפשרות להזיז את כל מה שאחריה)</div>
-      <div class="btns"><button class="btn primary" type="button" data-addact="1">＋ פעילות</button><button class="btn" type="button" data-copyday="1">📋 העתקת היום</button></div></div>`;
+      <div class="btns"><button class="btn primary" type="button" data-addact="1">+ פעילות</button><button class="btn" type="button" data-copyday="1">📋 העתקת היום</button></div></div>`;
     return h;
   }
   const ps = ל.plansSorted(D.plans);
   h += `<div class="card" style="background:linear-gradient(200deg,#1E5AA8,#0B2E59);color:#fff"><h2 style="color:#fff">🗺️ תוכניות מסלולים</h2><div class="note" style="color:#DCEBFB;margin:0">ניהול תוכניות הגלישה שמופיעות בקרוסלה העליונה במסך המסלולים</div></div>
-    <button class="btn primary wide" type="button" data-newplan="1">＋ הוספת תוכנית חדשה</button>`;
+    <button class="btn primary wide" type="button" data-newplan="1">+ הוספת תוכנית חדשה</button>`;
   h += ps.map((p, i) => { const s = ל.planSummary(G, p, ropts());
     return `<div class="card" data-planid="${esc(p.id)}"><div class="plan">
       <div class="ord"><span>סדר</span><button type="button" data-planmv="${esc(p.id)}:-1" aria-label="למעלה"${i ? '' : ' disabled'}>▲</button><b>${i + 1}</b><button type="button" data-planmv="${esc(p.id)}:1" aria-label="למטה"${i < ps.length - 1 ? '' : ' disabled'}>▼</button></div>
@@ -2453,7 +2592,7 @@ function planTabHtml(){
         ${s.problems.length && p.els?.length ? `<div class="meta bad">⚠️ ${esc(s.problems[0].text)}</div>` : ''}</div>
       ${planSvg(p)}</div>
       <div class="plan-acts"><button type="button" data-planact="edit:${esc(p.id)}">✏️ עריכה</button><button type="button" data-planact="rename:${esc(p.id)}">Aꞁ שינוי שם</button><button type="button" data-planact="dup:${esc(p.id)}">⧉ שכפול</button><button type="button" class="del" data-planact="del:${esc(p.id)}">🗑 מחיקה</button></div></div>`; }).join('');
-  if(!ps.length) h += '<div class="card empty">עוד אין תוכניות. ＋ למעלה, ואז לוחצים על המסלולים במפה</div>';
+  if(!ps.length) h += '<div class="card empty">עוד אין תוכניות. + למעלה, ואז לוחצים על המסלולים במפה</div>';
   return h + `<div class="card" data-howto="1" style="cursor:pointer">ⓘ <b>איך זה עובד?</b> <span class="muted">תוכניות שנוצרות כאן מופיעות בראש מסך המסלולים, בסדר שקבעת</span></div>`;
 }
 function planSvg(p){
@@ -2461,11 +2600,11 @@ function planSvg(p){
   const P = c.edges.flatMap(i => edgeProj(i)), xs = P.map(q => q[0]), ys = P.map(q => q[1]);
   const x0 = Math.min(...xs), y0 = Math.min(...ys), k = Math.min(84 / Math.max(1, Math.max(...xs) - x0), 52 / Math.max(1, Math.max(...ys) - y0));
   const pts = P.map(q => `${(6 + (q[0] - x0) * k).toFixed(1)},${(6 + (q[1] - y0) * k).toFixed(1)}`).join(' ');
-  return `<svg viewBox="0 0 96 64" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts}" fill="none" stroke="#2F7BFF" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+  return `<svg viewBox="0 0 96 64" aria-hidden="true"><polyline points="${pts}" fill="none" stroke="#fff" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"/><polyline points="${pts}" fill="none" stroke="#C026D3" stroke-width="2.6" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
 }
 async function planCreate(edit){
   const p0 = ל.planNew(D.plans, '', CL.user?.uid || '', Date.now());
-  const r = await ask('＋ תוכנית חדשה', [{label: 'שם', value: p0.name, req: true, sel: p0.name.length}], {ok: 'יצירה'});
+  const r = await ask('+ תוכנית חדשה', [{label: 'שם', value: p0.name, req: true, sel: p0.name.length}], {ok: 'יצירה'});
   if(!r) return null;
   const p = Object.assign(p0, {name: r[0].trim()});
   savePlans([p]);
@@ -2490,22 +2629,22 @@ let PE = null;
 gestures(EV, {draw: () => edDraw(true), tap: (x, y) => {
   const h = hitTest(EV, x, y, {});
   if(!h || h.kind !== 'el') return;
-  PE.els.push(h.id); navigator.vibrate?.(15); peRender();
+  PE.els.push(h.id); PE.sel = PE.els.length - 1; navigator.vibrate?.(15); peRender();
 }});
 function edDraw(now){
   if(!PE) return;
   const c = ל.planCompile(G, PE.els, ropts());
-  const f = () => drawMap(EV, {route: c.edges, sel: PE.els[PE.els.length - 1], marks: PE.els});
+  const f = () => drawMap(EV, {route: c.edges, sel: PE.els[PE.sel], marks: PE.els});
   if(now === true) f(); else requestDraw(EV, {draw: f});
 }
 function openPlanEditor(id){
   const p = live(D.plans).find(x => x.id === id); if(!p) return;
-  PE = {p, els: [...(p.els || [])], day: p.day || ''};
+  PE = {p, els: [...(p.els || [])], day: p.day || '', sel: (p.els || []).length - 1};
   $('pe-h').textContent = p.name;
   $('pe-day').innerHTML = '<option value="">בלי</option>' + ל.TRIP.days.map(d => `<option value="${d}"${d === PE.day ? ' selected' : ''}>${esc(dayLetter(d))} · ${esc(dayShort(d))}</option>`).join('');
   $('dlg-plan').showModal();
   EV.z = MV.z; EV.cx = MV.cx; EV.cy = MV.cy;
-  setTimeout(() => { viewFit(EV); const c = ל.planCompile(G, PE.els, ropts()); if(c.edges.length){ const keep = [MV.z, MV.cx, MV.cy, MV.W, MV.H]; fitIn(EV, c.edges); } peRender(); }, 60);
+  setTimeout(() => { viewFit(EV); const c = ל.planCompile(G, PE.els, ropts()); if(c.edges.length) fitIn(EV, c.edges); else { const h = ELBY.get(MAP.home); const m = h.pts[h.pts.length - 1]; EV.cx = m[0]; EV.cy = m[1]; EV.z = 14.5; } peRender(); }, 60);
 }
 function fitIn(v, eids){
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
@@ -2513,15 +2652,39 @@ function fitIn(v, eids){
   v.cx = (x0 + x1) / 2; v.cy = (y0 + y1) / 2;
   v.z = Math.max(11.5, Math.min(16, Z0 + Math.log2(Math.min((v.W - 30) / Math.max(1, x1 - x0), (v.H - 30) / Math.max(1, y1 - y0)))));
 }
+/** מרכז את המפה של העורך על אלמנט (כשבוחרים אותו ברשימה) */
+function edFocus(el){ const e = ELBY.get(el); if(!e) return; const [x0, y0, x1, y1] = e.bb; viewFit(EV); EV.cx = (x0 + x1) / 2; EV.cy = (y0 + y1) / 2; EV.z = Math.max(EV.z, Math.min(16.5, Z0 + Math.log2(Math.min((EV.W - 60) / Math.max(1, x1 - x0), (EV.H - 60) / Math.max(1, y1 - y0))))); }
+const elInfo = x => { const he = ל.nameHe(x.n), up = x.t; return [x.t ? ל.LIFT_NAME[x.t] || 'רכבל' : ל.DIFF_NAME[x.d] || '', he, bdi(km(x.len || 0) + ' ק״מ'),
+  x.e ? (up ? `⬆ ${bdi(Math.round(x.e[0]) + '→' + Math.round(x.e[1]) + ' מ׳')}` : `⬇ ${bdi(Math.round(x.e[0]) + '→' + Math.round(x.e[1]) + ' מ׳')}`) : ''].filter(Boolean).join(' · '); };
 function peRender(){
-  const s = ל.planSummary(G, {els: PE.els}, ropts()), bad = new Map(s.problems.map(p => [p.i, p.text]));
-  $('pe-sum').innerHTML = PE.els.length ? `${s.valid ? '✅' : '⚠️'} ${bdi(km(s.dist) + ' ק״מ')} · ↓ ${bdi(s.down.toLocaleString() + ' מ׳')} · ⏱ ${bdi(Math.round(s.sec / 60) + ' דק׳')} · ${s.lifts} רכבלים${s.loop ? ' · 🔄 מעגלי' : ''}${s.area ? ' · ' + esc(s.area) : ''}` : 'לוחצים על מסלול או רכבל במפה כדי להתחיל';
-  $('pe-list').innerHTML = PE.els.map((el, i) => { const x = G.el(el); return `<li class="${bad.has(i) ? 'bad' : ''}"><span>${i + 1}.</span>${x ? diffBadge(x) : ''}<span class="n">${esc(x ? ל.elName(x) : el)}${bad.has(i) ? `<br><small style="color:var(--bad)">${esc(bad.get(i))}</small>` : ''}</span>
+  const o = ropts(), c = ל.planCompile(G, PE.els, o), s = ל.planSummary(G, {els: PE.els}, o), bad = new Map(c.problems.map(p => [p.i, p]));
+  if(PE.sel >= PE.els.length) PE.sel = PE.els.length - 1;
+  $('pe-diff').innerHTML = [[2, 'כחול ואדום'], [3, 'כולל שחור']].map(([v, n]) => `<button type="button" data-df="${v}" class="${+pref('maxDiff') === v || (v === 2 && +pref('maxDiff') < 2) ? 'on' : ''}">${n}</button>`).join('');
+  const x = PE.els[PE.sel] != null && G.el(PE.els[PE.sel]);
+  $('pe-cur').innerHTML = x ? `${diffBadge(x)}<span class="n"><b>${PE.sel + 1}. ${esc(ל.elName(x))}</b><span class="muted">${elInfo(x)}</span></span>${PE.sel === PE.els.length - 1 ? '<button class="btn" type="button" data-pe="undo">↶ ביטול האחרון</button>' : ''}`
+    : '<span class="n">👆 לוחצים על מסלול או רכבל במפה, לפי הסדר שבו עולים וגולשים. מסלולי חיבור בלי מספר נכנסים לבד.</span>';
+  $('pe-sum').innerHTML = PE.els.length ? `${s.valid ? '✅' : '⚠️'} ${bdi(km(s.dist) + ' ק״מ')} · ↓ ${bdi(s.down.toLocaleString() + ' מ׳')} · ⏱ ${bdi(Math.round(s.sec / 60) + ' דק׳')} · ${s.lifts} רכבלים${s.loop ? ' · 🔄 מעגלי' : ''}${s.area ? ' · ' + esc(s.area) : ''}` : '';
+  $('pe-list').innerHTML = PE.els.map((el, i) => {
+    const y = G.el(el), pr = bad.get(i), leg = c.legs[i];
+    const lk = leg?.link?.length && leg.link.some(k => G.edges[k].kind === 'piste') ? `<span class="lk">🔗 דרך מסלול חיבור (${bdi(Math.round(leg.link.reduce((t, k) => t + G.edges[k].len, 0)) + ' מ׳')})</span>` : '';
+    let sug = '';
+    if(pr && pr.gap){ const sg = ל.planSuggest(G, PE.els, i, o); sug = sg && sg.els.length ? `<button type="button" class="sug" data-pe="sug:${i}">💡 להוסיף לפני: ${esc(sg.names.slice(0, 3).join(' ← '))}${sg.names.length > 3 ? ` ועוד ${sg.names.length - 3}` : ''} (${Math.round(sg.sec / 60)} דק׳)</button>` : ''; }
+    return `<li class="${pr ? 'bad' : ''}${i === PE.sel ? ' sel' : ''}" data-pi="${i}"><span>${i + 1}.</span>${y ? diffBadge(y) : ''}<span class="n">${esc(y ? ל.elName(y) : el)}${lk}${pr ? `<br><small style="color:var(--bad)">${esc(pr.text)}</small><br>${sug}` : ''}</span>
     <button type="button" data-pe="up:${i}" aria-label="למעלה"${i ? '' : ' disabled'}>▲</button><button type="button" data-pe="down:${i}" aria-label="למטה"${i < PE.els.length - 1 ? '' : ' disabled'}>▼</button><button type="button" data-pe="del:${i}" aria-label="הסרה">✕</button></li>`; }).join('');
   edDraw();
 }
-$('pe-list').onclick = e => { const b = e.target.closest('[data-pe]'); if(!b) return; const [k, si] = b.dataset.pe.split(':'), i = +si;
-  if(k === 'del') PE.els.splice(i, 1); else { const j = k === 'up' ? i - 1 : i + 1; [PE.els[i], PE.els[j]] = [PE.els[j], PE.els[i]]; } peRender(); };
+$('pe-diff').onclick = e => { const b = e.target.closest('[data-df]'); if(b){ setPref('maxDiff', +b.dataset.df); peRender(); } };
+$('dlg-plan').querySelector('.ed-zoom').onclick = e => { const b = e.target.closest('[data-ez]'); if(!b) return; viewFit(EV); zoomAt(EV, b.dataset.ez === 'in' ? 1.6 : .625, EV.W / 2, EV.H / 2); edDraw(); };
+$('pe-cur').onclick = e => { if(e.target.closest('[data-pe="undo"]')){ PE.els.pop(); PE.sel = PE.els.length - 1; peRender(); } };
+$('pe-list').onclick = e => {
+  const b = e.target.closest('[data-pe]');
+  if(!b){ const li = e.target.closest('[data-pi]'); if(li){ PE.sel = +li.dataset.pi; edFocus(PE.els[PE.sel]); peRender(); } return; }
+  const [k, si] = b.dataset.pe.split(':'), i = +si;
+  if(k === 'sug'){ const sg = ל.planSuggest(G, PE.els, i, ropts()); if(sg){ PE.els.splice(i, 0, ...sg.els); PE.sel = i + sg.els.length; toast(`✓ נוספו ${sg.els.length}: ${sg.names.join(' ← ')}`, {ms: 5000}); } peRender(); return; }
+  if(k === 'del'){ PE.els.splice(i, 1); if(PE.sel >= i) PE.sel = Math.max(0, PE.sel - 1); }
+  else { const j = k === 'up' ? i - 1 : i + 1; [PE.els[i], PE.els[j]] = [PE.els[j], PE.els[i]]; PE.sel = j; }
+  peRender();
+};
 $('pe-fill').onclick = () => { const n = PE.els.length; PE.els = ל.planFill(G, PE.els, ropts()); peRender(); toast(PE.els.length > n ? `✓ נוספו ${PE.els.length - n} חיבורים` : 'אין מה להשלים'); };
 $('pe-clear').onclick = async () => { if(PE.els.length && await sure('לנקות את כל התוכנית?', 'ניקוי')){ PE.els = []; peRender(); } };
 $('pe-loop').onclick = async () => {
@@ -2951,9 +3114,11 @@ function onboard(){
   $('o-body').innerHTML = `<div style="text-align:center;padding-top:30px"><img src="icon-192.png" width="96" height="96" alt="" style="border-radius:22px">
     <h2 style="padding:0;font-size:24px">⛷️ טיול סקי</h2><div class="note">Dolomites · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))} 2027</div></div>
     <div class="field"><label for="o-name">איך קוראים לך? (מה שחברי הקבוצה רואים)</label><input id="o-name" autocomplete="off"></div>
+    <div class="field" style="display:flex;align-items:center;gap:12px"><span id="o-av" class="av" style="width:56px;height:56px;font-size:24px">📷</span><button class="btn" type="button" id="o-photo">📷 תמונת פנים</button><span class="muted" style="font-size:12.5px">החברים יראו אותך איתה במפה</span></div>
     <div class="note">• לו״ז: כל הטיול, שעה אחר שעה\n• מסלולים: מפה, ניווט, חברים ונקודת מפגש\n• ביצועים: הקלטה וסטטיסטיקות\n• חימום: עם טיימר לכל תרגיל\n🔒 המיקום והקבצים נשארים בטלפון. לקבוצה עולה רק מה שבוחרים.</div>
     <div class="btns"><button class="btn" type="button" id="o-restore">📥 שחזור מגיבוי</button><button class="btn primary" type="button" id="o-go">יאללה ›</button></div>`;
   $('o-restore').onclick = restoreBackup;
+  $('o-photo').onclick = async () => { if(await pickPhoto()){ $('o-av').textContent = ''; $('o-av').style.backgroundImage = `url('${myPhoto()}')`; } store(PFX + 'נשאל-תמונה', '1'); };
   $('o-go').onclick = () => { const n = $('o-name').value.trim(); if(n) saveConfig({userName: n}); store(PFX + 'הוכנס', nowIso()); store(PFX + 'משתמש-חדש', null); saveConfig({}); $('dlg-onboard').close(); };
   $('dlg-onboard').addEventListener('cancel', e => e.preventDefault());
   $('dlg-onboard').showModal();
