@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="file" path="data/" />
+        <include domain="file" path="backup/latest.json" />
+        <include domain="file" path="docs/" />
+        <include domain="file" path="track/" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="file" path="data/" />
+        <include domain="file" path="backup/latest.json" />
+        <include domain="file" path="docs/" />
+        <include domain="file" path="track/" />
+    </device-transfer>
+</data-extraction-rules>

@@ -1,0 +1,30 @@
+name: בניית האפליקציה
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: 22, cache: npm}
+      - uses: actions/setup-java@v4
+        with: {distribution: temurin, java-version: 21, cache: gradle}
+      - run: npm ci
+      - run: npx cap sync android
+      - name: מפתח החתימה (מהסודות של המאגר)
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          mkdir -p keys
+          echo "$KEYSTORE_B64" | base64 -d > keys/ski.jks
+          printf "storeFile=ski.jks\nstorePassword=%s\nkeyAlias=ski\nkeyPassword=%s\n" "$KEYSTORE_PASSWORD" "$KEYSTORE_PASSWORD" > keys/keystore.properties
+      - name: בנייה
+        working-directory: android
+        run: chmod +x gradlew && ./gradlew assembleRelease --no-daemon
+      - run: cp android/app/build/outputs/apk/release/app-release.apk ski.apk
+      - uses: actions/upload-artifact@v4
+        with: {name: ski-apk, path: ski.apk, retention-days: 30}

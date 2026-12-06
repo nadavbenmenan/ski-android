@@ -1,0 +1,18 @@
+{
+  "appId": "io.github.nadavbenmenan.ski",
+  "appName": "טיול סקי",
+  "webDir": "www",
+  "server": {
+    "hostname": "nadavbenmenan.github.io",
+    "androidScheme": "https"
+  },
+  "android": {
+    "allowMixedContent": false
+  },
+  "plugins": {
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_notify",
+      "iconColor": "#1565C0"
+    }
+  }
+}
