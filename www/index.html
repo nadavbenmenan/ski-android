@@ -327,7 +327,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <canvas id="map-cv" aria-label="מפת האתר"></canvas>
     <div id="map-tabs" role="tablist" aria-label="מפה ותוכניות"></div>
     <div id="map-legend"><div><i style="background:#2e7d32"></i>ירוק</div><div><i style="background:#1565c0"></i>כחול</div><div><i style="background:#d32f2f"></i>אדום</div>
-      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#555;height:2px;border-top:2px dashed #555;background:none"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div></div>
+      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#555;height:2px;border-top:2px dashed #555;background:none"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div><div><i style="background:#D7CCC8;height:5px;border:1.5px solid #6D4C41"></i>כביש למלון</div><div><i style="background:none;height:0;border-top:3px dotted #00897B"></i>הליכה למלון</div></div>
     <div id="map-banner" class="map-banner" hidden></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
@@ -450,7 +450,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 9;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 10;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1880,6 +1880,9 @@ function drawMap(v, o){
   const line = (pts, w, col, dash) => { c.beginPath(); pts.forEach((p, i) => { const q = toScr(v, p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); };
   c.lineCap = 'round'; c.lineJoin = 'round';
   const dim = o.dim ? .35 : 1;
+  // המלון ← רכבל 83: כביש (חום-בז׳, כמו מפת דרכים) ושביל הליכה (נקודות טורקיז). צבעים שלא קיימים בסקי (בקשת נדב 7.12.2026)
+  if(MAP.hotel.road){ const p = MAP.hotel.road.g.map(([la, lo]) => PJ(la, lo)); line(p, lw + 6, '#6D4C41'); line(p, lw + 3, '#D7CCC8'); }
+  if(MAP.hotel.walk){ const p = MAP.hotel.walk.g.map(([la, lo]) => PJ(la, lo)); line(p, lw + 4, 'rgba(255,255,255,.9)', [.1, 9]); line(p, lw + 1, '#00897B', [.1, 9]); c.setLineDash([]); }
   // מסלולים
   c.globalAlpha = dim;
   for(const e of ELS) if(!e.lift && vis(e)){
@@ -2009,7 +2012,10 @@ function drawMap(v, o){
     }
   }
   // מלון
-  { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)); c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🏨', q[0], q[1]); }
+  { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)), r = 15;
+    c.beginPath(); c.roundRect(q[0] - r, q[1] - r, r * 2, r * 2, 8); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#00897B'; c.stroke();
+    c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🏨', q[0], q[1] + 1);
+    if(v.z >= 12.5) label(c, q[0], q[1] - r - 12, 'המלון · Waldrast', '#00897B'); }
   // מפגש, נקודה, חברים, אני
   if(o.pick){ const q = toScr(v, PJ(o.pick.lat, o.pick.lon));
     c.beginPath(); c.arc(q[0], q[1], 30, 0, Math.PI * 2); c.fillStyle = 'rgba(229,57,53,.18)'; c.fill();
@@ -2069,6 +2075,7 @@ function label(c, x, y, t, col){
 function hitTest(v, x, y, o){
   for(const f of o.friends || []){ const q = toScr(v, PJ(f.lat, f.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'friend', f}; }
   if(o.meet){ const q = toScr(v, PJ(o.meet.lat, o.meet.lon)); if(Math.hypot(q[0] - x, q[1] - y + 28) < 20) return {kind: 'meet'}; }
+  { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'hotel'}; }
   if(o.me){ const q = toScr(v, PJ(o.me.lat, o.me.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 16) return {kind: 'me'}; }
   let best = null;
   const w = toWorld(v, x, y), pad = 22 / sc(v);
@@ -2157,6 +2164,7 @@ gestures(MV, {draw: () => drawMap(MV, mapOpts()),
     if(h.kind === 'el'){ mapSel = h.id; mapPoint = null; popOpen('el', h.id); }
     else if(h.kind === 'friend') popOpen('friend', h.f.uid);
     else if(h.kind === 'meet') popOpen('meet');
+    else if(h.kind === 'hotel') popOpen('hotel');
     else if(h.kind === 'me') popOpen('me');
     mapDraw();
   },
@@ -2260,6 +2268,11 @@ function popHtml(){
     return `<h3>${avatar(f)} ${esc(f.name)}</h3><div class="row"><span>${esc(v.stName)}</span>${v.where ? `<span>${esc(v.where)}</span>` : ''}${v.alt != null ? `<span>⛰ ${bdi(Math.round(v.alt) + ' מ׳')}</span>` : ''}${v.bat != null ? `<span>🔋 ${bdi(v.bat + '%')}</span>` : ''}</div>
       <div class="row">${v.d != null ? `<span>📏 <b>${bdi(km(v.d) + ' ק״מ')}</b></span>` : ''}${v.eta != null ? `<span>⏱ <b>${bdi(Math.round(v.eta / 60) + ' דק׳')}</b> אליו</span>` : ''}<span class="${v.stale ? 'muted' : ''}">${v.stale ? '⚠️ ' : ''}עודכן לפני ${esc(v.ageText)}</span></div>
       <div class="btns"><button class="btn primary" type="button" data-pop="join">🤝 חבור לחבר</button><button class="btn" type="button" data-pop="meetf">👥 נקודת מפגש</button></div>${qmsgs()}`;
+  }
+  if(popKind === 'hotel'){
+    const H = MAP.hotel, w = H.walk, r = H.road;
+    return `<h3>🏨 ${esc(H.n)}</h3><div class="row">${w ? `<span>🚶 <b>${bdi(km(w.len) + ' ק״מ')}</b> · ${bdi(Math.round(w.len / 70) + ' דק׳')} לרכבל 83</span>` : ''}${r ? `<span>🚗 <b>${bdi(km(r.len) + ' ק״מ')}</b> בכביש</span>` : ''}</div>
+      <div class="note">נקודות טורקיז: הליכה · כביש חום: נסיעה. לפי הדרכים ב-OpenStreetMap</div>`;
   }
   if(popKind === 'pick' && meetPick){
     return `<h3>📍 ${esc(meetPick.name || '...')}</h3><div class="note">גוררים את העיגול האדום למקום המפגש (או לוחצים על המקום במפה)${popData ? '<br>' + esc(popData) : ''}</div>
