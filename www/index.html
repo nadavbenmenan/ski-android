@@ -432,7 +432,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 3;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 4;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1737,7 +1737,7 @@ const edgePts = new Map();
 const edgeProj = i => edgePts.get(i) || (edgePts.set(i, G.edges[i].g.map(([la, lo]) => PJ(la, lo))), edgePts.get(i));
 const TERR = (() => { const r = ל.terrainRect(TERRAIN, Z0), img = new Image(); img.src = TERRAIN.img; img.onload = () => mapDraw(); return {r, img}; })();
 const HOME = (() => { const c = ל.elChain(G, MAP.home); const n = c ? G.nodes[c.nodes[0]] : null; return n ? PJ(n.lat, n.lon) : PJ(MAP.hotel.lat, MAP.hotel.lon); })();
-const LIFT_STROKE = '#30343B';
+const LIFT_STROKE = '#16191E', SMALL_LIFT = new Set(['magic_carpet', 'rope_tow', 'platter', 't-bar', 'j-bar', 'zip_line']);
 // צבע התוכנית והניווט: סגול-ורוד, כדי שלא יתבלבל עם מסלול כחול (בקשת נדב)
 const PLAN_COL = '#C026D3', PLAN_DONE = '#EBB4F2', PLAN_GLOW = 'rgba(192,38,211,.35)';
 
@@ -1815,8 +1815,9 @@ function drawMap(v, o){
   }
   // רכבלים
   for(const e of ELS) if(e.lift && vis(e)){
-    line(e.pts, lw * .9 + 1.5, 'rgba(255,255,255,.8)');
-    line(e.pts, Math.max(1.4, lw * .6), LIFT_STROKE, [6, 4]);
+    const big = !SMALL_LIFT.has(e.x.t);
+    line(e.pts, (big ? lw * .75 : lw * .45) + 3, 'rgba(255,255,255,.9)');
+    line(e.pts, big ? Math.max(2, lw * .75) : Math.max(1.2, lw * .45), LIFT_STROKE, big ? null : [4, 3]);
   }
   c.setLineDash([]);
   // חיצים בכיוון הגלישה על כל מסלול (מזום 14)
@@ -1856,17 +1857,24 @@ function drawMap(v, o){
       dot(c, f, 7, '#2E9E5B'); pin(c, t, PLAN_COL, '🏁'); }
   }
   // נבחר
-  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel); line(e.pts, lw + 9, 'rgba(255,214,0,.55)'); line(e.pts, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555', e.lift ? [6, 4] : null); c.setLineDash([]); }
+  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel); line(e.pts, lw + 9, 'rgba(255,214,0,.55)'); line(e.pts, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555'); c.setLineDash([]); }
   if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
   // מספרים ושמות
   if(v.z >= 13.4){
     c.font = '600 10px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-    const used = [];
-    for(const e of ELS) if(vis(e) && (e.x.r || (e.lift && v.z >= 14.2 && e.x.n))){
-      const m = toScr(v, e.pts[Math.floor(e.pts.length / 2)]);
-      if(used.some(u => Math.abs(u[0] - m[0]) < 22 && Math.abs(u[1] - m[1]) < 16)) continue;
+    const used = [], rank = e => e.lift ? (SMALL_LIFT.has(e.x.t) ? 2 : 0) : 1;
+    const want = e => vis(e) && (e.lift ? (!SMALL_LIFT.has(e.x.t) ? (e.x.r || e.x.n) : v.z >= 15 && e.x.n) : e.x.r && e.x.d !== 'connection');
+    const cand = ELS.filter(want).sort((p, q) => rank(p) - rank(q));
+    for(const e of cand){
+      let m = null;
+      for(const f of [.5, .35, .65, .2, .8]){
+        const q = toScr(v, e.pts[Math.min(e.pts.length - 1, Math.floor((e.pts.length - 1) * f))]);
+        if(q[0] < 8 || q[1] < 8 || q[0] > v.W - 8 || q[1] > v.H - 8) continue;
+        if(!used.some(u => Math.abs(u[0] - q[0]) < 24 && Math.abs(u[1] - q[1]) < 17)){ m = q; break; }
+      }
+      if(!m) continue;
       used.push(m);
-      if(e.lift){ const t = '🚡' + (e.x.r || ''); const w = c.measureText(t).width + 8; c.fillStyle = 'rgba(255,255,255,.92)'; rr(c, m[0] - w / 2, m[1] - 8, w, 16, 5); c.fill(); c.fillStyle = '#222'; c.fillText(t, m[0], m[1] + .5); }
+      if(e.lift){ const t = '🚡 ' + (e.x.r || e.x.n.slice(0, 12)); const w = c.measureText(t).width + 10; c.fillStyle = LIFT_STROKE; rr(c, m[0] - w / 2, m[1] - 9, w, 18, 6); c.fill(); c.fillStyle = '#fff'; c.fillText(t, m[0], m[1] + .5); }
       else { c.beginPath(); c.arc(m[0], m[1], 9, 0, 7); c.fillStyle = ל.DIFF_COLOR[e.x.d] || '#555'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(String(e.x.r).slice(0, 3), m[0], m[1] + .5); }
     }
   }
