@@ -450,7 +450,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 8;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 9;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1939,37 +1939,55 @@ function drawMap(v, o){
   // הקלטה (מפת מהירויות)
   if(o.track) for(const l of o.track){ line(l.g.map(([la, lo]) => PJ(la, lo)), lw + 1.5, l.color === 'lift' ? '#555' : l.color === 'other' ? 'rgba(80,80,80,.5)' : l.color, l.color === 'lift' ? [5, 4] : null); }
   c.setLineDash([]);
-  // תוכנית / ניווט
-  if(o.route && o.tiers){
-    // ניווט: ארבע רמות בולטות. מה שעשיתי הכי חלש (גם החלק שעברתי בקטע הנוכחי), אחר כך מה שאחרי הבא, הבא בינוני, והנוכחי הכי בולט
-    const T = o.tiers, dash = i => G.edges[i].kind === 'lift' || G.edges[i].kind === 'walk' ? [7, 5] : null;
-    const prj = g => g.map(([la, lo]) => PJ(la, lo)), sp = T.split, spDash = sp ? dash(sp.e) : null;
-    const tier = (list, extra, w, col, alpha, casing) => {
-      c.globalAlpha = alpha;
-      if(casing){ for(const i of list) line(edgeProj(i), w + 4, 'rgba(255,255,255,.95)'); for(const g of extra) line(prj(g), w + 4, 'rgba(255,255,255,.95)'); }
-      for(const i of list) line(edgeProj(i), w, col, dash(i));
-      for(const g of extra) line(prj(g), w, col, spDash);
-      c.setLineDash([]); c.globalAlpha = 1;
+  // תוכנית / ניווט (בקשת נדב 7.12.2026): המסלול נשאר בצבע שלו (כחול/אדום/שחור, רכבל שחור), עם הילה סגולה, חיצי כיוון ומספר לכל שלב.
+  //   כך גם כשעוברים פעמיים באותו מסלול רואים לאן ובאיזה סדר
+  if(o.route){
+    const ecol = i => { const e = G.edges[i], x = e.el ? G.el(e.el) : null; return e.kind === 'lift' ? LIFT_STROKE : e.kind === 'walk' ? '#455A64' : ל.DIFF_COLOR[x?.d] || '#757575'; };
+    const dash = i => G.edges[i].kind === 'walk' ? [6, 5] : null, prj = g => g.map(([la, lo]) => PJ(la, lo));
+    const arrows = (pts, col, k, gap) => {
+      const P = pts.map(q => toScr(v, q)); let acc = gap * .5;
+      for(let j = 0; j < P.length - 1; j++){
+        const dx = P[j + 1][0] - P[j][0], dy = P[j + 1][1] - P[j][1], L = Math.hypot(dx, dy); if(!L){ continue; }
+        for(; acc < L; acc += gap){ const x = P[j][0] + dx * acc / L, y = P[j][1] + dy * acc / L, a = Math.atan2(dy, dx);
+          c.beginPath(); c.moveTo(x + k * Math.cos(a), y + k * Math.sin(a)); c.lineTo(x + k * Math.cos(a + 2.4), y + k * Math.sin(a + 2.4)); c.lineTo(x + k * Math.cos(a - 2.4), y + k * Math.sin(a - 2.4)); c.closePath();
+          c.fillStyle = col; c.fill(); c.lineWidth = 1.8; c.strokeStyle = '#fff'; c.stroke(); }
+        acc -= L;
+      }
     };
-    tier(T.done, sp ? [sp.before] : [], Math.max(1.5, lw * .55), '#8C7F93', .35, false);
-    tier(T.later, [], Math.max(1.6, lw * .65), PLAN_COL, .4, false);
-    tier(T.next, [], lw + 1, PLAN_COL, .75, true);
-    c.globalAlpha = 1; for(const i of T.cur) line(edgeProj(i), lw + 14, PLAN_GLOW); if(sp) line(prj(sp.after), lw + 14, PLAN_GLOW);
-    tier(T.cur, sp ? [sp.after] : [], lw + 4, PLAN_COL, 1, true);
-    if(o.route.length){ const l0 = edgeProj(o.route[o.route.length - 1]); pin(c, toScr(v, l0[l0.length - 1]), PLAN_COL, '🏁'); }
-  }
-  else if(o.route){
-    const done = new Set(o.done || []);
-    for(const i of o.route){ const p = edgeProj(i); line(p, lw + 6, 'rgba(255,255,255,.95)'); }
-    for(const i of o.route){ const p = edgeProj(i), e = G.edges[i]; line(p, lw + 2.5, done.has(i) ? PLAN_DONE : PLAN_COL, e.kind === 'lift' || e.kind === 'walk' ? [7, 5] : null); }
-    c.setLineDash([]);
-    if(o.route.length){ const f = toScr(v, edgeProj(o.route[0])[0]), l0 = edgeProj(o.route[o.route.length - 1]), t = toScr(v, l0[l0.length - 1]);
-      dot(c, f, 7, '#2E9E5B'); pin(c, t, PLAN_COL, '🏁'); }
+    // רמה: {w עובי, a שקיפות, glow הילה, arr חיצים, grey אפור (מה שעשיתי)}
+    const draw = (list, extra, L) => {
+      c.globalAlpha = L.a;
+      const all = [...list.map(i => [edgeProj(i), i]), ...extra];
+      if(L.glow) for(const [p] of all) line(p, L.w + L.glow, PLAN_GLOW);
+      for(const [p] of all) line(p, L.w + 4, 'rgba(255,255,255,.95)');
+      for(const [p, i] of all) line(p, L.w, L.grey ? '#9E9E9E' : ecol(i), dash(i));
+      c.setLineDash([]);
+      if(L.arr) for(const [p, i] of all) arrows(p, L.grey ? '#9E9E9E' : ecol(i), L.arr, 70);
+      c.globalAlpha = 1;
+    };
+    if(o.tiers){
+      const T = o.tiers, sp = T.split;
+      draw(T.done, sp ? [[prj(sp.before), sp.e]] : [], {w: Math.max(1.6, lw * .6), a: .45, grey: true});
+      draw(T.later, [], {w: lw, a: .45, arr: 6});
+      draw(T.next, [], {w: lw + 1.5, a: .8, glow: 6, arr: 8});
+      draw(T.cur, sp ? [[prj(sp.after), sp.e]] : [], {w: lw + 3, a: 1, glow: 14, arr: 10});
+    } else {
+      const done = new Set(o.done || []);
+      draw(o.route.filter(i => done.has(i)), [], {w: Math.max(1.6, lw * .6), a: .45, grey: true});
+      draw(o.route.filter(i => !done.has(i)), [], {w: lw + 2, a: 1, glow: 9, arr: 9});
+      // מספר לכל שלב, בתחילתו
+      if(!o.tiers && v.z >= 12.5){ let n = 0;
+        for(const st of ל.steps(G, o.route)){ if(st.kind === 'walk') continue; n++;
+          const q = toScr(v, edgeProj(st.edges[0])[0]);
+          c.beginPath(); c.arc(q[0], q[1], 9, 0, Math.PI * 2); c.fillStyle = PLAN_COL; c.fill(); c.lineWidth = 2; c.strokeStyle = '#fff'; c.stroke();
+          c.fillStyle = '#fff'; c.font = 'bold 11px system-ui'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), q[0], q[1] + .5); }
+      }
+    }
+    if(o.route.length){ const l0 = edgeProj(o.route[o.route.length - 1]); if(!o.tiers) dot(c, toScr(v, edgeProj(o.route[0])[0]), 7, '#2E9E5B'); pin(c, toScr(v, l0[l0.length - 1]), PLAN_COL, '🏁'); }
   }
   // נבחר
   if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel), parts = o.selEdges?.length ? o.selEdges.map(edgeProj) : [e.pts];
     for(const p of parts) line(p, lw + 9, 'rgba(255,214,0,.55)'); for(const p of parts) line(p, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555'); c.setLineDash([]); }
-  if(o.markEdges) for(const i of o.markEdges) line(edgeProj(i), lw + 4, PLAN_GLOW);
   if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
   // מספרים ושמות
   if(v.z >= 13.4){
@@ -1993,6 +2011,11 @@ function drawMap(v, o){
   // מלון
   { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)); c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🏨', q[0], q[1]); }
   // מפגש, נקודה, חברים, אני
+  if(o.pick){ const q = toScr(v, PJ(o.pick.lat, o.pick.lon));
+    c.beginPath(); c.arc(q[0], q[1], 30, 0, Math.PI * 2); c.fillStyle = 'rgba(229,57,53,.18)'; c.fill();
+    c.beginPath(); c.arc(q[0], q[1], 13, 0, Math.PI * 2); c.fillStyle = '#E53935'; c.fill(); c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke();
+    c.beginPath(); c.arc(q[0], q[1], 3, 0, Math.PI * 2); c.fillStyle = '#fff'; c.fill();
+    label(c, q[0], q[1] - 26, o.pick.name || 'מקום המפגש', '#E53935'); }
   if(o.meet){ const q = toScr(v, PJ(o.meet.lat, o.meet.lon)); pin(c, q, '#7B3FE4', '👥'); label(c, q[0], q[1] - 44, o.meet.name || 'נקודת מפגש', '#7B3FE4'); }
   if(o.point){ const q = toScr(v, PJ(o.point.lat, o.point.lon)); pin(c, q, '#D32F2F', '📍'); }
   for(const f of o.friends || []){
@@ -2064,13 +2087,15 @@ function gestures(v, on){
   const P = new Map(); let moved = false, t0 = 0, hold = null, last = null, pinch = null;
   v.cv.addEventListener('pointerdown', e => {
     v.cv.setPointerCapture(e.pointerId); P.set(e.pointerId, [e.offsetX, e.offsetY]);
-    if(P.size === 1){ moved = false; t0 = Date.now(); last = [e.offsetX, e.offsetY];
+    if(P.size === 1 && on.grab?.(e.offsetX, e.offsetY)){ v.drag = true; moved = true; return; }
+    if(P.size === 1){ v.drag = false; moved = false; t0 = Date.now(); last = [e.offsetX, e.offsetY];
       clearTimeout(hold); hold = setTimeout(() => { if(!moved && P.size === 1){ moved = true; navigator.vibrate?.(30); on.hold?.(last[0], last[1]); } }, 600); }
     else { clearTimeout(hold); moved = true; const [p, q] = [...P.values()]; pinch = {d: Math.hypot(p[0] - q[0], p[1] - q[1]), m: [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]}; }
   });
   v.cv.addEventListener('pointermove', e => {
     if(!P.has(e.pointerId)) return;
     const prev = P.get(e.pointerId); P.set(e.pointerId, [e.offsetX, e.offsetY]);
+    if(v.drag && P.size === 1){ on.drag?.(e.offsetX, e.offsetY); requestDraw(v, on); return; }
     if(P.size === 1){
       const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1];
       if(!moved && Math.hypot(e.offsetX - last[0], e.offsetY - last[1]) < 7) return;
@@ -2085,7 +2110,7 @@ function gestures(v, on){
   const up = e => {
     if(!P.has(e.pointerId)) return;
     P.delete(e.pointerId); clearTimeout(hold);
-    if(!P.size){ if(!moved && Date.now() - t0 < 600) on.tap?.(e.offsetX, e.offsetY); pinch = null; }
+    if(!P.size){ if(v.drag){ v.drag = false; on.drop?.(); } else if(!moved && Date.now() - t0 < 600) on.tap?.(e.offsetX, e.offsetY); pinch = null; }
     else if(P.size === 1){ pinch = null; }
   };
   v.cv.addEventListener('pointerup', up); v.cv.addEventListener('pointercancel', e => { P.delete(e.pointerId); clearTimeout(hold); pinch = null; });
@@ -2099,7 +2124,7 @@ const mapOpts = () => {
   const plan = mapTab !== 'map' ? live(D.plans).find(p => p.id === mapTab) : null;
   const pc = plan ? planCompiled(plan) : null;
   return {
-    sel: mapSel, point: mapPoint, meet: ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
+    sel: mapSel, point: mapPoint, pick: meetPick, meet: meetPick ? null : ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
     route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, done: NAV ? NAV.st.done : null,
     tiers: NAV && NAV.view ? ל.navTiers(G, NAV.compiled.edges, NAV.view.k, NAV.view.along) : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
@@ -2116,7 +2141,12 @@ function chromeOff(on){
   $('nav').hidden = !!on; setTimeout(mapResize, 10);
 }
 gestures(MV, {draw: () => drawMap(MV, mapOpts()),
+  // קביעת מקום מפגש: העיגול האדום נגרר (בקשת נדב 7.12.2026)
+  grab: (x, y) => { if(!meetPick) return false; const q = toScr(MV, PJ(meetPick.lat, meetPick.lon)); return Math.hypot(q[0] - x, q[1] - y) < 34; },
+  drag: (x, y) => { const [lat, lon] = toLL(MV, x, y); meetPick.lat = lat; meetPick.lon = lon; meetPick.name = null; },
+  drop: () => meetPickRefresh(),
   tap: (x, y) => {
+    if(meetPick){ const [lat, lon] = toLL(MV, x, y); Object.assign(meetPick, {lat, lon, name: null}); meetPickRefresh(); mapDraw(); return; }
     const h = hitTest(MV, x, y, mapOpts());
     if(!h){
       // מקום ריק: סוגר חלון פתוח, ואם אין: מסתיר/מחזיר את הפסים
@@ -2130,7 +2160,7 @@ gestures(MV, {draw: () => drawMap(MV, mapOpts()),
     else if(h.kind === 'me') popOpen('me');
     mapDraw();
   },
-  hold: (x, y) => { const [lat, lon] = toLL(MV, x, y); mapPoint = {lat, lon}; mapSel = null; popOpen('point'); mapDraw(); },
+  hold: (x, y) => { if(meetPick) return; const [lat, lon] = toLL(MV, x, y); mapPoint = {lat, lon}; mapSel = null; popOpen('point'); mapDraw(); },
 });
 function renderMap(){
   const tabs = ל.mapTabs(D.plans);
@@ -2186,7 +2216,7 @@ async function mapSearch(){
 
 /* --- חלונות הקשר במפה --- */
 function popOpen(kind, data){ popKind = kind; popData = data; popRefresh(); }
-function popClose(){ popKind = null; popData = null; $('map-pop').hidden = true; if(mapTab !== 'map' && !NAV) mapTab = 'map'; renderMapTabsOnly(); }
+function popClose(){ if(meetPick){ meetPick = null; mapDraw(); } popKind = null; popData = null; $('map-pop').hidden = true; if(mapTab !== 'map' && !NAV) mapTab = 'map'; renderMapTabsOnly(); }
 function renderMapTabsOnly(){ $('map-tabs').querySelectorAll('[data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === mapTab)); }
 function popRefresh(){
   const box = $('map-pop'), h = popHtml();
@@ -2231,18 +2261,22 @@ function popHtml(){
       <div class="row">${v.d != null ? `<span>📏 <b>${bdi(km(v.d) + ' ק״מ')}</b></span>` : ''}${v.eta != null ? `<span>⏱ <b>${bdi(Math.round(v.eta / 60) + ' דק׳')}</b> אליו</span>` : ''}<span class="${v.stale ? 'muted' : ''}">${v.stale ? '⚠️ ' : ''}עודכן לפני ${esc(v.ageText)}</span></div>
       <div class="btns"><button class="btn primary" type="button" data-pop="join">🤝 חבור לחבר</button><button class="btn" type="button" data-pop="meetf">👥 נקודת מפגש</button></div>${qmsgs()}`;
   }
+  if(popKind === 'pick' && meetPick){
+    return `<h3>📍 ${esc(meetPick.name || '...')}</h3><div class="note">גוררים את העיגול האדום למקום המפגש (או לוחצים על המקום במפה)${popData ? '<br>' + esc(popData) : ''}</div>
+      <div class="btns"><button class="btn primary" type="button" data-pop="pickok">✓ קביעה ושליחה לקבוצה</button><button class="btn" type="button" data-pop="pickno">ביטול</button></div>`;
+  }
   if(popKind === 'meet'){
     const m = ל.meetActive(grp('meet'), now); if(!m) return '';
     const d = me ? ל.hav(me.lat, me.lon, m.lat, m.lon) : null;
     return `<h3>👥 ${esc(m.name)}</h3><div class="row"><span>נקבעה ע״י ${esc(m.byName || '')}</span><span>${esc(clockAt(m.t))}</span>${d != null ? `<span>📏 ${bdi(km(d) + ' ק״מ')}</span>` : ''}</div>
-      <div class="btns"><button class="btn primary" type="button" data-pop="navmeet">🧭 ניווט למפגש</button><button class="btn del" type="button" data-pop="meetcancel">ביטול המפגש</button></div>`;
+      <div class="btns"><button class="btn primary" type="button" data-pop="navmeet">🧭 ניווט למפגש</button><button class="btn" type="button" data-pop="meetmove">↔ הזזה</button><button class="btn del" type="button" data-pop="meetcancel">ביטול</button></div>`;
   }
   if(popKind === 'group'){
     const fr = friendsLive(), mem = members().filter(m => !m.me);
     return `<h3>👥 הקבוצה</h3>${mem.map(m => { const f = fr.find(x => x.uid === m.uid), v = f ? ל.friendView(G, me, f, now) : null;
       return `<div class="row" data-fr="${esc(m.uid)}" style="cursor:pointer">${avatar(m)} <b>${esc(m.name)}</b> ${v ? `<span>${esc(v.stName)}</span><span>${v.d != null ? bdi(km(v.d) + ' ק״מ') : ''}</span><span class="${v.stale ? 'muted' : ''}">לפני ${esc(v.ageText)}</span>` : '<span class="muted">לא משתף/ת מיקום</span>'}</div>`; }).join('') || '<div class="row">עוד אין חברים בקבוצה</div>'}
       <div class="note">${pref('shareLoc') ? (ל.netAllowed(D.config, 'share') ? '📍 המיקום שלי משותף' : '✈️ ללא אינטרנט: המיקום לא נשלח') : '📍 המיקום שלי לא משותף (הגדרות ← קבוצה)'}</div>
-      <div class="btns"><button class="btn primary" type="button" data-pop="meetall">👥 נקודת מפגש לכולם</button></div>${qmsgs()}`;
+      <div class="btns"><button class="btn primary" type="button" data-pop="meetmap">📍 לקבוע מקום מפגש</button><button class="btn" type="button" data-pop="meetall">💡 הצעה: באמצע</button></div>${qmsgs()}`;
   }
   if(popKind === 'plan'){
     const p = live(D.plans).find(x => x.id === popData); if(!p) return '';
@@ -2266,7 +2300,11 @@ $('map-pop').onclick = async e => {
   if(k === 'navel') return navToEl(popData);
   if(k === 'toplan') return addToPlanMenu(popData);
   if(k === 'navpt') return navToPoint(mapPoint, 'הנקודה');
-  if(k === 'meetpt') return setMeet(Object.assign({}, mapPoint, {name: ל.whereAmI(G, mapPoint.lat, mapPoint.lon, 150)?.name || 'נקודה במפה'}));
+  if(k === 'meetpt') return meetPickStart(mapPoint);
+  if(k === 'meetmap'){ const me = myPos(), c = toLL(MV, MV.W / 2, MV.H / 2); return meetPickStart(me && Date.now() - me.t < 3600e3 ? me : {lat: c[0], lon: c[1]}); }
+  if(k === 'meetmove'){ const m = ל.meetActive(grp('meet'), Date.now()); if(m) meetPickStart(m); return; }
+  if(k === 'pickok'){ const pt = meetPick; meetPick = null; return setMeet({lat: pt.lat, lon: pt.lon, name: pt.name || placeName(pt)}); }
+  if(k === 'pickno'){ meetPick = null; popClose(); mapDraw(); return; }
   if(k === 'home'){ const r = ל.routeHome(G, me.lat, me.lon, ropts()); if(r) navStartR(r, 'חזרה לרכבל 83'); return; }
   if(k === 'join'){
     const f = friendsLive().find(x => x.uid === popData); if(!f || !me) return toast('צריך מיקום שלי ושל החבר/ה', {err: true});
@@ -2279,14 +2317,24 @@ $('map-pop').onclick = async e => {
     const ppl = [me, ...(k === 'meetf' ? friendsLive().filter(x => x.uid === popData) : friendsLive())].filter(Boolean);
     if(ppl.length < 2) return toast('צריך מיקום של לפחות שניים', {err: true});
     const mp = ל.meetPoint(G, ppl, ropts()); if(!mp) return toast('לא נמצאה נקודה', {err: true});
-    if(await sure(`נקודת מפגש: ${mp.name || 'צומת'} · הכי רחוק מגיע תוך ${Math.round(mp.sec / 60)} דק׳`, 'קביעה ושליחה לכולם', {no: 'ביטול'})) setMeet(mp);
-    return;
+    return meetPickStart(mp, `💡 הוצע: הכי רחוק מגיע תוך ${Math.round(mp.sec / 60)} דק׳`);
   }
   if(k === 'navmeet') return navToMeet();
   if(k === 'meetcancel'){ const m = ל.meetActive(grp('meet'), Date.now()); if(m){ grpPut('meet', ל.meetCancel(m, Date.now())); popClose(); mapDraw(); renderAll(); toast('המפגש בוטל'); } return; }
   if(k === 'navplan'){ const p = live(D.plans).find(x => x.id === popData); const c = p && planCompiled(p); if(c && c.valid) navStartR(c, p.name, p.id); return; }
   if(k === 'editplan') return openPlanEditor(popData);
 };
+/** קביעת מקום מפגש: עיגול אדום שגוררים, ואז "קביעה" */
+let meetPick = null;
+const placeName = pt => ל.whereAmI(G, pt.lat, pt.lon, 150)?.name || 'נקודה במפה';
+function meetPickStart(pt, note){
+  if(!clActive()) return toast('נקודת מפגש היא לקבוצה. קודם מצטרפים לקבוצה (הגדרות ← קבוצה)', {err: true});
+  meetPick = {lat: pt.lat, lon: pt.lon, name: pt.name || placeName(pt)}; mapPoint = null; mapSel = null;
+  const q = toScr(MV, PJ(pt.lat, pt.lon));
+  if(q[0] < 40 || q[1] < 80 || q[0] > MV.W - 40 || q[1] > MV.H - 160){ const w = PJ(pt.lat, pt.lon); MV.cx = w[0]; MV.cy = w[1]; }
+  popOpen('pick', note || ''); mapDraw();
+}
+function meetPickRefresh(){ if(!meetPick) return; meetPick.name = placeName(meetPick); popRefresh(); }
 function setMeet(pt){
   if(!clActive()) return toast('נקודת מפגש היא לקבוצה. קודם מצטרפים לקבוצה (הגדרות ← קבוצה)', {err: true});
   const r = Object.assign(ל.meetMark(pt, pt.name, CL.user?.uid || '', Date.now()), {byName: clMyName()});
