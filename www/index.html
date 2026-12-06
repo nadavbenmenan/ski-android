@@ -243,6 +243,14 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 /* ---------- חלונות, הודעות ---------- */
 dialog{border:0;padding:0;border-radius:20px;background:var(--card);color:var(--ink);width:min(94vw,520px);max-height:88vh;box-shadow:0 10px 40px rgba(0,0,0,.3)}
 dialog::backdrop{background:rgba(8,20,40,.45)}
+
+.crop-box{position:relative;width:min(78vw,320px);aspect-ratio:1;margin:8px auto;border-radius:16px;overflow:hidden;background:#111;touch-action:none}
+.crop-box canvas{width:100%;height:100%;display:block;cursor:grab}
+#crop-z{width:100%;margin:6px 0}
+.prof-top{display:flex;gap:14px;align-items:center;margin:6px 0 12px}
+#prof-av .av{width:96px;height:96px;font-size:34px}
+.pf-prof{display:flex;gap:12px;align-items:center;width:100%;text-align:right;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;font:inherit;color:inherit}
+.pf-prof .av{width:56px;height:56px;font-size:22px}.pf-prof b{display:block;font-size:16px}
 dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-height:none;border-radius:0;margin:0}
 .dlg{padding:18px 16px 14px;position:relative}
 .dlg h2{margin:0 0 10px;font-size:18px;color:var(--navy);padding-left:34px}
@@ -423,6 +431,16 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <div class="field"><label for="pe-day">יום בלו״ז</label><select id="pe-day"></select></div>
     <div class="btns"><button class="btn" type="button" id="pe-fill">🔗 השלמת כל החיבורים</button><button class="btn" type="button" id="pe-loop">🔄 סיבוב אוטומטי</button><button class="btn del" type="button" id="pe-clear">ניקוי</button></div>
   </div></dialog>
+<dialog id="dlg-crop" aria-label="גזירת תמונה"><div class="dlg"><h2>✂️ מה ייכנס לעיגול</h2>
+  <div class="note" style="margin-top:-6px">גוררים את התמונה, מגדילים בשתי אצבעות או בפס</div>
+  <div class="crop-box"><canvas id="crop-cv" width="600" height="600"></canvas></div>
+  <input type="range" dir="ltr" id="crop-z" min="1" max="4" step="0.01" value="1" aria-label="הגדלה">
+  <div class="btns"><button class="btn" type="button" id="crop-cancel">ביטול</button><button class="btn primary" type="button" id="crop-ok">✓ שמירה</button></div></div></dialog>
+<dialog id="dlg-prof" aria-label="הפרופיל שלי"><div class="dlg"><h2>👤 הפרופיל שלי</h2>
+  <div class="prof-top"><span id="prof-av"></span><div class="btns" style="flex-direction:column;align-items:stretch">
+    <button class="btn" type="button" id="prof-new">📷 תמונה חדשה</button><button class="btn" type="button" id="prof-crop">✂️ גזירה מחדש</button><button class="btn del" type="button" id="prof-del">🗑 הסרת התמונה</button></div></div>
+  <div class="field"><label for="prof-name">השם שלי (מה שחברי הקבוצה רואים)</label><input id="prof-name" autocomplete="off" maxlength="40"></div>
+  <div class="btns"><button class="btn" type="button" id="prof-cancel">סגירה</button><button class="btn primary" type="button" id="prof-ok">✓ שמירה</button></div></div></dialog>
 <dialog id="dlg-photo" class="full" aria-label="תצוגה"><div class="dlg-head"><button class="btn" type="button" id="ph-close">סגירה</button><h2 id="ph-title"></h2><button class="btn" type="button" id="ph-share">📤</button></div>
   <img id="ph-img" alt="" style="width:100%;height:auto;display:block"></dialog>
 <dialog id="dlg-timer" aria-label="טיימר"><div class="dlg" style="text-align:center">
@@ -432,7 +450,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 7;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 8;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -917,27 +935,83 @@ function setMyName(n){
 const PHOTO_KEY = PFX + 'תמונה';
 const myPhoto = () => store(PHOTO_KEY) || '';
 function photoOf(uid){
-  if(!uid || uid === CL.user?.uid || uid === 'me') return myPhoto();
+  if(uid === 'me' || (uid && uid === CL.user?.uid)) return myPhoto();
+  if(!uid) return '';   // בלי מזהה: לא התמונה שלי (באג: חבר בלי uid קיבל את הפנים שלי)
   return (clActive() ? grp('profile') : []).find(r => r.id === uid)?.photo || '';
 }
+const PHOTO_SRC = PFX + 'תמונה-מקור';   // המקור (עד 720 פיקסלים) נשאר רק בטלפון, בשביל "גזירה מחדש"
+const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 function pickPhoto(){
   return new Promise(res => {
     const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
     inp.onchange = async () => {
       const f = inp.files[0]; if(!f) return res(false);
       try{
-        const img = await new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = URL.createObjectURL(f); });
-        const c = ל.squareCrop(img.naturalWidth, img.naturalHeight, 128), cv = document.createElement('canvas'); cv.width = cv.height = 128;
-        cv.getContext('2d').drawImage(img, c.sx, c.sy, c.s, c.s, 0, 0, 128, 128); URL.revokeObjectURL(img.src);
-        store(PHOTO_KEY, cv.toDataURL('image/jpeg', .82)); profileSync(); renderAll(); mapDraw();
-        toast('✓ התמונה נשמרה' + (clActive() ? '. החברים יראו אותך איתה במפה' : '')); res(true);
+        const u = URL.createObjectURL(f), img = await loadImg(u);
+        const k = Math.min(1, 720 / Math.max(img.naturalWidth, img.naturalHeight)), cv = document.createElement('canvas');
+        cv.width = Math.round(img.naturalWidth * k); cv.height = Math.round(img.naturalHeight * k); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u);
+        const src = cv.toDataURL('image/jpeg', .85);
+        res(await cropPhoto(src, true));
       }catch(e){ toast('התמונה לא נפתחה', {err: true}); res(false); }
     };
     inp.click();
   });
 }
+/** חלון הגזירה: גרירה, צביטה או פס. שומר תמונה של 128 פיקסלים (עולה לקבוצה) ואת המקור (נשאר בטלפון) */
+function cropPhoto(src, fresh){
+  return new Promise(async res => {
+    const img = await loadImg(src), W = img.naturalWidth, H = img.naturalHeight, cv = $('crop-cv'), x = cv.getContext('2d'), dlg = $('dlg-crop');
+    const st = fresh ? {z: 1, fx: .5, fy: .5} : Object.assign({z: 1, fx: .5, fy: .5}, storeJson(PHOTO_SRC + '-גזירה', null) || {});
+    const draw = () => {
+      const r = ל.cropRect(W, H, st.z, st.fx, st.fy); st.fx = (r.sx + r.s / 2) / W; st.fy = (r.sy + r.s / 2) / H;
+      x.clearRect(0, 0, 600, 600); x.drawImage(img, r.sx, r.sy, r.s, r.s, 0, 0, 600, 600);
+      x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.rect(0, 0, 600, 600); x.moveTo(590, 300); x.arc(300, 300, 290, 0, Math.PI * 2); x.fill('evenodd');
+      x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(300, 300, 290, 0, Math.PI * 2); x.stroke();
+      $('crop-z').value = st.z;
+    };
+    const pts = new Map(); let pinch = null;
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); pts.set(e.pointerId, [e.clientX, e.clientY]); if(pts.size === 2){ const [a, b] = [...pts.values()]; pinch = {d: Math.hypot(a[0] - b[0], a[1] - b[1]), z: st.z}; } };
+    cv.onpointermove = e => {
+      if(!pts.has(e.pointerId)) return;
+      const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
+      if(pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; st.z = ל.clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 1, 4); }
+      else if(pts.size === 1){ const box = cv.getBoundingClientRect(), s = Math.min(W, H) / st.z; st.fx -= dx / box.width * s / W; st.fy -= dy / box.height * s / H; }
+      draw();
+    };
+    cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if(pts.size < 2) pinch = null; };
+    cv.onwheel = e => { e.preventDefault(); st.z = ל.clamp(st.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 1, 4); draw(); };
+    $('crop-z').oninput = () => { st.z = +$('crop-z').value; draw(); };
+    const done = ok => {
+      dlg.close();
+      if(ok){
+        const r = ל.cropRect(W, H, st.z, st.fx, st.fy), out = document.createElement('canvas'); out.width = out.height = 128;
+        out.getContext('2d').drawImage(img, r.sx, r.sy, r.s, r.s, 0, 0, 128, 128);
+        store(PHOTO_KEY, out.toDataURL('image/jpeg', .82)); store(PHOTO_SRC, src); store(PHOTO_SRC + '-גזירה', JSON.stringify({z: st.z, fx: st.fx, fy: st.fy}));
+        profileSync(); renderAll(); mapDraw(); if($('dlg-prof').open) profRender();
+        toast('✓ התמונה נשמרה' + (clActive() ? '. החברים יראו אותך איתה במפה' : ''));
+      }
+      res(!!ok);
+    };
+    $('crop-ok').onclick = () => done(true); $('crop-cancel').onclick = () => done(false); dlg.oncancel = () => done(false);
+    dlg.showModal(); draw();
+  });
+}
+/** הפרופיל שלי: תמונה ושם במקום אחד (הגדרות) */
+function profRender(){
+  $('prof-av').innerHTML = avatar({uid: 'me', me: true, name: clMyName()});
+  $('prof-crop').hidden = !store(PHOTO_SRC) || !myPhoto(); $('prof-del').hidden = !myPhoto();
+  $('prof-new').textContent = myPhoto() ? '📷 החלפת תמונה' : '📷 הוספת תמונה';
+}
+function openProfile(){
+  $('prof-name').value = D.config.userName || ''; profRender(); $('dlg-prof').showModal();
+}
+$('prof-new').onclick = async () => { await pickPhoto(); profRender(); };
+$('prof-crop').onclick = async () => { await cropPhoto(store(PHOTO_SRC), false); profRender(); };
+$('prof-del').onclick = () => { store(PHOTO_KEY, null); store(PHOTO_SRC, null); profileSync(); renderAll(); mapDraw(); profRender(); };
+$('prof-cancel').onclick = () => $('dlg-prof').close();
+$('prof-ok').onclick = () => { const n = $('prof-name').value.trim(); if(n) setMyName(n); $('dlg-prof').close(); renderAll(); toast('✓ הפרופיל נשמר'); };
 async function photoMenu(){
-  sheet('📷 התמונה שלי', [['📷 בחירת תמונה', pickPhoto], myPhoto() && ['🗑 הסרת התמונה', () => { store(PHOTO_KEY, null); profileSync(); renderAll(); mapDraw(); }]],
+  sheet('📷 התמונה שלי', [['📷 בחירת תמונה', pickPhoto], myPhoto() && store(PHOTO_SRC) && ['✂️ גזירה מחדש', () => cropPhoto(store(PHOTO_SRC), false)], myPhoto() && ['🗑 הסרת התמונה', () => { store(PHOTO_KEY, null); store(PHOTO_SRC, null); profileSync(); renderAll(); mapDraw(); }]],
     'תמונת פנים ברורה. החברים רואים אותך איתה במפה ובקבוצה');
 }
 /** הפרופיל שלי בקבוצה (שם ותמונה): מעדכנים רק כשמשהו השתנה */
@@ -1866,7 +1940,25 @@ function drawMap(v, o){
   if(o.track) for(const l of o.track){ line(l.g.map(([la, lo]) => PJ(la, lo)), lw + 1.5, l.color === 'lift' ? '#555' : l.color === 'other' ? 'rgba(80,80,80,.5)' : l.color, l.color === 'lift' ? [5, 4] : null); }
   c.setLineDash([]);
   // תוכנית / ניווט
-  if(o.route){
+  if(o.route && o.tiers){
+    // ניווט: ארבע רמות בולטות. מה שעשיתי הכי חלש (גם החלק שעברתי בקטע הנוכחי), אחר כך מה שאחרי הבא, הבא בינוני, והנוכחי הכי בולט
+    const T = o.tiers, dash = i => G.edges[i].kind === 'lift' || G.edges[i].kind === 'walk' ? [7, 5] : null;
+    const prj = g => g.map(([la, lo]) => PJ(la, lo)), sp = T.split, spDash = sp ? dash(sp.e) : null;
+    const tier = (list, extra, w, col, alpha, casing) => {
+      c.globalAlpha = alpha;
+      if(casing){ for(const i of list) line(edgeProj(i), w + 4, 'rgba(255,255,255,.95)'); for(const g of extra) line(prj(g), w + 4, 'rgba(255,255,255,.95)'); }
+      for(const i of list) line(edgeProj(i), w, col, dash(i));
+      for(const g of extra) line(prj(g), w, col, spDash);
+      c.setLineDash([]); c.globalAlpha = 1;
+    };
+    tier(T.done, sp ? [sp.before] : [], Math.max(1.5, lw * .55), '#8C7F93', .35, false);
+    tier(T.later, [], Math.max(1.6, lw * .65), PLAN_COL, .4, false);
+    tier(T.next, [], lw + 1, PLAN_COL, .75, true);
+    c.globalAlpha = 1; for(const i of T.cur) line(edgeProj(i), lw + 14, PLAN_GLOW); if(sp) line(prj(sp.after), lw + 14, PLAN_GLOW);
+    tier(T.cur, sp ? [sp.after] : [], lw + 4, PLAN_COL, 1, true);
+    if(o.route.length){ const l0 = edgeProj(o.route[o.route.length - 1]); pin(c, toScr(v, l0[l0.length - 1]), PLAN_COL, '🏁'); }
+  }
+  else if(o.route){
     const done = new Set(o.done || []);
     for(const i of o.route){ const p = edgeProj(i); line(p, lw + 6, 'rgba(255,255,255,.95)'); }
     for(const i of o.route){ const p = edgeProj(i), e = G.edges[i]; line(p, lw + 2.5, done.has(i) ? PLAN_DONE : PLAN_COL, e.kind === 'lift' || e.kind === 'walk' ? [7, 5] : null); }
@@ -1875,7 +1967,9 @@ function drawMap(v, o){
       dot(c, f, 7, '#2E9E5B'); pin(c, t, PLAN_COL, '🏁'); }
   }
   // נבחר
-  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel); line(e.pts, lw + 9, 'rgba(255,214,0,.55)'); line(e.pts, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555'); c.setLineDash([]); }
+  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel), parts = o.selEdges?.length ? o.selEdges.map(edgeProj) : [e.pts];
+    for(const p of parts) line(p, lw + 9, 'rgba(255,214,0,.55)'); for(const p of parts) line(p, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555'); c.setLineDash([]); }
+  if(o.markEdges) for(const i of o.markEdges) line(edgeProj(i), lw + 4, PLAN_GLOW);
   if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
   // מספרים ושמות
   if(v.z >= 13.4){
@@ -2007,6 +2101,7 @@ const mapOpts = () => {
   return {
     sel: mapSel, point: mapPoint, meet: ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
     route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, done: NAV ? NAV.st.done : null,
+    tiers: NAV && NAV.view ? ל.navTiers(G, NAV.compiled.edges, NAV.view.k, NAV.view.along) : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
   };
 };
@@ -2661,7 +2756,8 @@ gestures(EV, {draw: () => edDraw(true), tap: (x, y) => {
 function edDraw(now){
   if(!PE) return;
   const c = ל.planCompile(G, PE.els, ropts());
-  const f = () => drawMap(EV, {route: c.edges, sel: PE.els[PE.sel], marks: PE.els});
+  // מסלול שנכנסים אליו באמצע (16 ← 10) או יוצאים ממנו באמצע: מסמנים רק את החלק שבתוכנית (בקשת נדב 6.12.2026)
+  const f = () => drawMap(EV, {route: c.edges, sel: PE.els[PE.sel], selEdges: c.legs[PE.sel]?.edges, markEdges: c.legs.flatMap(l => l.edges)});
   if(now === true) f(); else requestDraw(EV, {draw: f});
 }
 function openPlanEditor(id){
@@ -2693,7 +2789,9 @@ function peRender(){
   $('pe-sum').innerHTML = PE.els.length ? `${s.valid ? '✅' : '⚠️'} ${bdi(km(s.dist) + ' ק״מ')} · ↓ ${bdi(s.down.toLocaleString() + ' מ׳')} · ⏱ ${bdi(Math.round(s.sec / 60) + ' דק׳')} · ${s.lifts} רכבלים${s.loop ? ' · 🔄 מעגלי' : ''}${s.area ? ' · ' + esc(s.area) : ''}` : '';
   $('pe-list').innerHTML = PE.els.map((el, i) => {
     const y = G.el(el), pr = bad.get(i), leg = c.legs[i];
-    const lk = leg?.link?.length && leg.link.some(k => G.edges[k].kind === 'piste') ? `<span class="lk">🔗 דרך מסלול חיבור (${bdi(Math.round(leg.link.reduce((t, k) => t + G.edges[k].len, 0)) + ' מ׳')})</span>` : '';
+    const full = y && !y.t ? ל.lineLen(y.g) : 0, used = leg ? leg.edges.reduce((t, k) => t + G.edges[k].len, 0) : 0;
+    const pt = full && used && used < full - 60 ? `<span class="lk">✂️ רק ${bdi(Math.round(used) + ' מ׳')} מתוך ${bdi(Math.round(full) + ' מ׳')}: ${leg.edges[0] !== ל.elChain(G, el)?.edges[0] ? 'נכנסים באמצע' : 'מההתחלה'}${G.edges[leg.edges[leg.edges.length - 1]].to !== ל.elChain(G, el)?.nodes.at(-1) ? ', יוצאים באמצע' : ''}</span>` : '';
+    const lk = pt + (leg?.link?.length && leg.link.some(k => G.edges[k].kind === 'piste') ? `<span class="lk">🔗 דרך מסלול חיבור (${bdi(Math.round(leg.link.reduce((t, k) => t + G.edges[k].len, 0)) + ' מ׳')})</span>` : '');
     let sug = '';
     if(pr && pr.gap){ const sg = ל.planSuggest(G, PE.els, i, o); sug = sg && sg.els.length ? `<button type="button" class="sug" data-pe="sug:${i}">💡 להוסיף לפני: ${esc(sg.names.slice(0, 3).join(' ← '))}${sg.names.length > 3 ? ` ועוד ${sg.names.length - 3}` : ''} (${Math.round(sg.sec / 60)} דק׳)</button>` : ''; }
     return `<li class="${pr ? 'bad' : ''}${i === PE.sel ? ' sel' : ''}" data-pi="${i}"><span>${i + 1}.</span>${y ? diffBadge(y) : ''}<span class="n">${esc(y ? ל.elName(y) : el)}${lk}${pr ? `<br><small style="color:var(--bad)">${esc(pr.text)}</small><br>${sug}` : ''}</span>
@@ -3007,11 +3105,11 @@ function pfShow(){
   if(!cur) pfPage = null;
   $('pf-menu').hidden = !!pfPage; $('pf-back').hidden = !pfPage; $('pf-home').hidden = !!pfPage;
   $('pf-h').textContent = cur ? cur[1] + ' ' + cur[2] : '⚙️ הגדרות';
-  if(!pfPage) $('pf-menu').innerHTML = pages.map(([k, i, t, x]) => `<button type="button" class="more-row${k === 'about' && updAvail() ? ' upd' : ''}" data-pg="${k}"><span class="i">${i}</span><span class="b"><span class="t">${t}</span><span class="s">${esc(x)}</span></span><span class="side">‹</span></button>`).join('');
+  if(!pfPage) $('pf-menu').innerHTML = `<button type="button" class="pf-prof" data-prof="1">${avatar({uid: 'me', me: true, name: clMyName()})}<span style="flex:1"><b>${esc((D.config.userName || '').trim() || 'עוד אין שם')}</b><span class="muted">${myPhoto() ? 'התמונה והשם שהחברים רואים' : 'הוספת תמונה ושם'} · ✏️ עריכה</span></span></button>` + pages.map(([k, i, t, x]) => `<button type="button" class="more-row${k === 'about' && updAvail() ? ' upd' : ''}" data-pg="${k}"><span class="i">${i}</span><span class="b"><span class="t">${t}</span><span class="s">${esc(x)}</span></span><span class="side">‹</span></button>`).join('');
   document.querySelectorAll('#scr-prefs .pf-pg').forEach(el => el.hidden = el.dataset.pg !== pfPage);
 }
 function pfGo(k){ pfPage = k; scrollTo(0, 0); renderPrefs(); }
-$('pf-menu').onclick = e => { const b = e.target.closest('[data-pg]'); if(b) pfGo(b.dataset.pg); };
+$('pf-menu').onclick = e => { if(e.target.closest('[data-prof]')) return openProfile(); const b = e.target.closest('[data-pg]'); if(b) pfGo(b.dataset.pg); };
 $('pf-back').onclick = () => pfGo(null);
 function prefRow(k){
   const p = ל.SKI_PREFS.find(x => x.k === k), v = pref(k), note = p.note || SKI_NOTE[k] || '';

@@ -473,7 +473,7 @@ const LIFT_NAME = {gondola: 'גונדולה', cable_car: 'רכבל', chair_lift:
   't-bar': 'מעלית T', drag_lift: 'מעלית גרירה', rope_tow: 'חבל גרירה', magic_carpet: 'מסוע', funicular: 'רכבת הרים'};
 const LIFT_MS = {gondola: 5, cable_car: 8, chair_lift: 3.5, mixed_lift: 5, platter: 3, 't-bar': 3, drag_lift: 3, rope_tow: 2, magic_carpet: 0.8, funicular: 6};
 const SKI_KMH = {novice: 14, easy: 20, intermediate: 24, advanced: 22, expert: 22, freeride: 15, unknown: 20, connection: 12};
-const GRAPH_DEF = {snap: 30, join: 70, walk: 80, wait: 180, climb: 60, townWalk: 600};   // wait: המתנה לרכבל בשניות
+const GRAPH_DEF = {snap: 30, join: 70, walk: 120, wait: 180, climb: 60, townWalk: 600};   // wait: המתנה לרכבל בשניות
 
 /** זמן נסיעה ברכבל (שניות) */
 function liftSec(l) {
@@ -570,16 +570,26 @@ function buildGraph(map, opts) {
       }
     }
   }
-  // 4. הליכה קצרה בין צמתים קרובים שלא מחוברים (תחנה עליונה ↔ תחילת מסלול)
+  // 4. הליכה קצרה בין צמתים קרובים שלא מחוברים (תחנה עליונה ↔ תחילת מסלול).
+  //    עד 80 מ׳ תמיד. 80 עד o.walk מ׳ (דקה וחצי) רק בשטח כמעט שטוח (הפרש גובה עד 12 מ׳), כדי לא "ללכת" במורד מדרון
+  const nodeH = new Map();
+  for (const e of edges) {
+    const x = e.el && elById.get(e.el); if (!x || !x.e) continue;
+    const L = x.len || lineLen(x.g) || 1, at = q => x.e[0] + (x.e[1] - x.e[0]) * Math.min(1, nearOnLine(x.g, q[0], q[1]).along / L);
+    if (!nodeH.has(e.from)) nodeH.set(e.from, at(e.g[0]));
+    if (!nodeH.has(e.to)) nodeH.set(e.to, at(e.g[e.g.length - 1]));
+  }
   for (const n of nodes) {
     const a = Math.floor(n.lat / cell), b = Math.floor(n.lon / cell);
     for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) for (const m of nodeGrid.get((a + i) + ',' + (b + j)) || []) {
       if (m.id <= n.id) continue;
       const d = dist([n.lat, n.lon], [m.lat, m.lon]);
-      const linked = n.out.some(i => edges[i].to === m.id) || m.out.some(i => edges[i].to === n.id);
-      if (d > o.snap && d <= o.walk && !linked) {
-        addEdge({kind: 'walk', from: n.id, to: m.id, sec: d / 0.8, len: d, g: [[n.lat, n.lon], [m.lat, m.lon]], el: ''});
-        addEdge({kind: 'walk', from: m.id, to: n.id, sec: d / 0.8, len: d, g: [[m.lat, m.lon], [n.lat, n.lon]], el: ''});
+      // כל כיוון בנפרד: קשת קיימת מ-n ל-m לא אומרת שאפשר לחזור מ-m ל-n. וגם צמתים קרובים מ-snap שלא אוחדו מקבלים הליכה (סריקה 6.12.2026)
+      const has = (u, w) => u.out.some(i => edges[i].to === w.id);
+      const flat = d <= 80 || (nodeH.has(n.id) && nodeH.has(m.id) && Math.abs(nodeH.get(n.id) - nodeH.get(m.id)) <= 12);
+      if (d > 0 && d <= o.walk && flat) {
+        if (!has(n, m)) addEdge({kind: 'walk', from: n.id, to: m.id, sec: d / 0.8, len: d, g: [[n.lat, n.lon], [m.lat, m.lon]], el: ''});
+        if (!has(m, n)) addEdge({kind: 'walk', from: m.id, to: n.id, sec: d / 0.8, len: d, g: [[m.lat, m.lon], [n.lat, n.lon]], el: ''});
       }
     }
   }
@@ -764,18 +774,22 @@ function isLinkEdge(G, e) {
   return !!x && !x.r && (x.d === 'connection' || !x.n);
 }
 /** מאילו צמתים אפשר להגיע ליעדים בקישורים בלבד (עד maxLen מ׳). Dijkstra הפוך לפי אורך: v → {len, e} (הקשת הבאה בדרך) */
+const LINK_NUMBERED = 200;
 function linkReach(G, targets, o, maxLen) {
   const R = new Map(), Q = [];
-  for (const t of targets) { R.set(t, {len: 0, e: -1}); Q.push(t); }
+  for (const t of targets) { R.set(t, {len: 0, e: -1, num: 0}); Q.push(t); }
   while (Q.length) {
     Q.sort((a, b) => R.get(a).len - R.get(b).len);
     const v = Q.shift(), dv = R.get(v).len;
     for (const i of G.nodes[v].in) {
       const e = G.edges[i];
-      if (!isLinkEdge(G, e) || !edgeOk(G, e, o)) continue;
+      if (!edgeOk(G, e, o)) continue;
+      // קישור: הליכה ומסלול חיבור בלי מספר, וגם קטע קצר של מסלול ממוספר (עד LINK_NUMBERED מ׳ בסך הכול): בלי זה "אין חיבור" בין מסלולים במרחק עשרות מטרים (סריקה 6.12.2026)
+      const num = isLinkEdge(G, e) ? 0 : e.kind === 'piste' ? e.len : Infinity, nn = R.get(v).num + num;
+      if (nn > LINK_NUMBERED) continue;
       const nd = dv + e.len;
       if (nd > (maxLen ?? 1500)) continue;
-      if (!R.has(e.from) || nd < R.get(e.from).len) { R.set(e.from, {len: nd, e: i}); Q.push(e.from); }
+      if (!R.has(e.from) || nd < R.get(e.from).len) { R.set(e.from, {len: nd, e: i, num: nn}); Q.push(e.from); }
     }
   }
   return R;
@@ -834,7 +848,17 @@ function planCompile(G, els, o) {
     const reach = [...D.keys()].sort((a, b) => D.get(a) - D.get(b));
     const canExit = v => v !== cur;     // נוסעים לפחות קטע אחד באלמנט (מרכבל יורדים רק בתחנה השנייה)
     // יציאה: הצומת שממנו הכי מהר נכנסים לבא, ישירות או בקישור (הליכה / מסלול חיבור בלי מספר)
-    if (nxEntries) { const R = linkReach(G, nxEntries, o); goal = reach.filter(v => canExit(v) && R.has(v)).sort((a, b) => (D.get(a) + R.get(a).len / 4) - (D.get(b) + R.get(b).len / 4))[0] ?? null; }
+    // מיזוג ופיצול (בקשת נדב 6.12.2026): קודם צומת משותף או הליכה קצרה מאוד (עד 30 מ׳), ואחר כך הליכה ארוכה יותר.
+    // בין צמתים באותה רמה: האחרון לאורך האלמנט הנוכחי, כל עוד אפשר עוד לנסוע בבא ממנו (אחרת יורדים מוקדם מדי לאמצע הבא, כמו 70 ← 69)
+    if (nxEntries) {
+      const R = linkReach(G, nxEntries, o), nx = els[k + 1];
+      const entryOf = v => { const w = linkPathFrom(R, v, G); return w && w.length ? G.edges[w[w.length - 1]].to : v; };
+      const rides = v => G.nodes[entryOf(v)].out.some(i => G.edges[i].el === nx);
+      const cands = reach.filter(v => canExit(v) && R.has(v));
+      const tier = v => R.get(v).len <= 30 ? 0 : 1;
+      goal = cands.filter(rides).sort((a, b) => tier(a) - tier(b) || D.get(b) - D.get(a))[0]
+        ?? cands.sort((a, b) => (D.get(a) + R.get(a).len / 4) - (D.get(b) + R.get(b).len / 4))[0] ?? null;
+    }
     if (goal == null) {
       const ends = new Set(es.filter(e => !e.rev).map(e => e.to)), starts = new Set(es.filter(e => !e.rev).map(e => e.from));
       goal = reach.filter(v => v !== cur).sort((a, b) => (ends.has(b) && !starts.has(b)) - (ends.has(a) && !starts.has(a)) || D.get(b) - D.get(a))[0] ?? cur;
@@ -913,6 +937,37 @@ function routeHome(G, lat, lon, o) {
   return Object.assign(r, {top, bottom, sec, rideDown: !!down, walkToNode: from.d});
 }
 
+/** חיתוך קו בנקודה לאורכו (מטרים מההתחלה): [לפני, אחרי]. שני החלקים כוללים את נקודת החיתוך */
+function splitLine(g, along) {
+  const ky = 111320;
+  let acc = 0;
+  for (let i = 0; i < g.length - 1; i++) {
+    const kx = 111320 * Math.cos(g[i][0] * Math.PI / 180), L = Math.hypot((g[i + 1][1] - g[i][1]) * kx, (g[i + 1][0] - g[i][0]) * ky);
+    if (acc + L >= along) {
+      const f = L ? clamp((along - acc) / L, 0, 1) : 0, p = [g[i][0] + (g[i + 1][0] - g[i][0]) * f, g[i][1] + (g[i + 1][1] - g[i][1]) * f];
+      return [[...g.slice(0, i + 1), p], [p, ...g.slice(i + 1)]];
+    }
+    acc += L;
+  }
+  return [g.slice(), [g[g.length - 1]]];
+}
+/** שכבות הבולטות בניווט (בקשת נדב 6.12.2026): done = מה שכבר עשיתי (גם החלק שעברתי בקטע הנוכחי), cur = השלב שאני בו עכשיו,
+    next = השלב הבא, later = כל השאר. k = הקשת שאני עליה, along = כמה מטרים עברתי בה. split: {e, before, after} קווי lat/lon של הקשת הנוכחית */
+function navTiers(G, eids, k, along) {
+  const out = {done: [], cur: [], next: [], later: [], split: null};
+  if (!eids.length) return out;
+  k = clamp(k || 0, 0, eids.length - 1);
+  const stp = steps(G, eids), stepOf = [];
+  stp.forEach((s, j) => s.edges.forEach(() => stepOf.push(j)));
+  const si = stepOf[k];
+  eids.forEach((e, idx) => {
+    if (idx < k) out.done.push(e);
+    else if (idx === k) { const [before, after] = splitLine(G.edges[e].g, along || 0); out.split = {e, before, after}; }
+    else (stepOf[idx] === si ? out.cur : stepOf[idx] === si + 1 ? out.next : out.later).push(e);
+  });
+  return out;
+}
+
 /* --- ניווט בזמן אמת ---
    compiled: תוצאת planCompile/route (edges). st: {k (אינדקס קשת), off (מתי התחלתי לסטות), done: [..]} */
 function navStart(compiled) { return {k: 0, off: null, done: [], arrived: false}; }
@@ -950,7 +1005,7 @@ function navUpdate(G, compiled, st, pos, now, o) {
   if (st.k === eids.length - 1 && e.len - best.along < 30 && !off && !st.arrived) { st.arrived = true; events.push({type: 'arrived'}); }
   const stp = steps(G, eids);
   const si = stp.findIndex(s => s.edges.includes(eids[st.k]));
-  return {st, events, view: {cur: stp[si], next: stp[si + 1] || null, stepIdx: si, steps: stp.length,
+  return {st, events, view: {cur: stp[si], next: stp[si + 1] || null, stepIdx: si, steps: stp.length, k: st.k, along: off ? 0 : best.along,
     progress: total ? clamp(doneLen / total, 0, 1) : 0, doneLen, total, etaSec: restSec, off, offBy: best.d}};
 }
 /** מתי צריך להתחיל לחזור: לפי "סיום גלישה" בלו"ז ושעת סגירת הרכבלים (ברירת מחדל 16:30).
@@ -1821,6 +1876,11 @@ function newRecord(runs, run) {
   return {name: rec.name, sec: run.sec, by: Math.min(...before.map(r => r.sec)) - run.sec, n: rec.n};
 }
 /** חיתוך ריבועי מהמרכז (לתמונת פנים): מקור w×h → ריבוע */
+/** גזירת תמונת פנים: ריבוע מהתמונה לפי הגדלה z (1 = הצלע הקצרה כולה) ומרכז fx,fy (0..1 מרוחב/גובה). נשאר בתוך התמונה */
+function cropRect(w, h, z, fx, fy) {
+  const s = Math.min(w, h) / Math.max(1, z || 1);
+  return {sx: Math.round(clamp((fx ?? .5) * w - s / 2, 0, w - s)), sy: Math.round(clamp((fy ?? .5) * h - s / 2, 0, h - s)), s: Math.round(s)};
+}
 function squareCrop(w, h) {
   const s = Math.min(w, h);
   return {sx: Math.round((w - s) / 2), sy: Math.round((h - s) / 2), s};
@@ -1841,6 +1901,6 @@ return {
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
-  isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
+  cropRect, splitLine, navTiers, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });
