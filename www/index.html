@@ -138,6 +138,7 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 .map-ctl{position:absolute;left:10px;bottom:14px;z-index:3;display:flex;flex-direction:column;gap:6px}
 .map-ctl button{width:42px;height:42px;border-radius:12px;border:0;background:var(--card);box-shadow:var(--sh);font-size:19px}
 .map-ctl button.rec{color:var(--bad)}
+.map-ctl button.me{color:#2F7BFF;display:grid;place-items:center}
 .map-ctl button.rec.on{background:var(--bad);color:#fff}
 #map-legend{position:absolute;top:56px;right:8px;z-index:3;background:rgba(255,255,255,.92);border-radius:12px;padding:6px 9px;font-size:11px;line-height:1.55;box-shadow:var(--sh)}
 [data-theme=dark] #map-legend{background:rgba(20,31,48,.92)}
@@ -333,9 +334,9 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
       <button type="button" data-mc="in" aria-label="הגדלה">+</button>
       <button type="button" data-mc="out" aria-label="הקטנה">−</button>
-      <button type="button" data-mc="me" aria-label="המיקום שלי">◎</button>
+      <button type="button" data-mc="me" class="me" aria-label="המיקום שלי"><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="6.5"/><circle cx="12" cy="12" r="2.6" fill="currentColor" stroke="none"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></svg></button>
       <button type="button" data-mc="group" aria-label="הקבוצה">👥</button>
-      <button type="button" data-mc="rec" class="rec" aria-label="הקלטת גלישה">⏺</button>
+      <button type="button" data-mc="rec" class="rec" aria-label="הקלטת גלישה" hidden>⏺</button>
     </div>
     <div id="map-pop" class="map-pop" hidden></div>
   </div>
@@ -451,7 +452,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 12;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 13;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1273,6 +1274,7 @@ function show(s){
   if(s !== 'map') chromeOff(false);
   renderAll(); scrollTo(0, 0);
   if(s === 'map') setTimeout(() => { mapResize(); mapDraw(); }, 30);
+  liveSync();
 }
 function renderHero(){
   const now = Date.now(), d = today(), i = tripIdx(d);
@@ -2233,7 +2235,7 @@ $('map-ctl').onclick = e => {
   const k = b.dataset.mc;
   if(k === 'in') zoomAt(MV, 1.6, MV.W / 2, MV.H / 2);
   else if(k === 'out') zoomAt(MV, .625, MV.W / 2, MV.H / 2);
-  else if(k === 'me'){ const p = myPos(); if(p){ centerOn(MV, p.lat, p.lon, Math.max(MV.z, 14.5)); popOpen('me'); } else toast(recOn() ? 'מחכה למיקום…' : 'ההקלטה כבויה. ⏺ מפעיל מיקום', {ms: 3500}); }
+  else if(k === 'me'){ const p = myPos(); if(p){ centerOn(MV, p.lat, p.lon, Math.max(MV.z, 14.5)); popOpen('me'); } else { meWant = true; liveOn(true); toast('📍 מחפש את המיקום שלך…', {ms: 3000}); } }
   else if(k === 'rec') return recToggle();
   else if(k === 'group') return popOpen('group');
   else if(k === 'search') return mapSearch();
@@ -2415,16 +2417,15 @@ function navStartR(r, name, planId){
   if(planId) mapTab = planId;
   popClose(); fitRoute(r.edges); navTick(); renderMap(); mapDraw();
   speak('מתחילים ניווט ל' + name);
-  if(!recOn()) toast('💡 כדי לעקוב בזמן אמת: ⏺ (מיקום)', {ms: 4000});
 }
 function navStop(){ NAV = null; renderMap(); mapDraw(); }
 function navToPoint(pt, name){
-  const me = myPos(); if(!me) return toast('צריך מיקום (⏺)', {err: true});
+  const me = myPos(); if(!me){ liveOn(true); return toast('📍 עוד אין מיקום. רגע ונסו שוב', {err: true}); }
   const r = ל.planAtoB(G, me, pt, ropts()); if(!r) return toast('לא נמצאה דרך מותרת', {err: true});
   navStartR(r, name);
 }
 function navToEl(el){
-  const me = myPos(); if(!me) return toast('צריך מיקום (⏺)', {err: true});
+  const me = myPos(); if(!me){ liveOn(true); return toast('📍 עוד אין מיקום. רגע ונסו שוב', {err: true}); }
   const a = ל.nearestNode(G, me.lat, me.lon, true), tgt = ל.entryNodes(G, el);
   let best = null; for(const n of tgt){ const r = ל.route(G, a.id, n, ropts()); if(r && (!best || r.sec < best.sec)) best = r; }
   if(!best) return toast('לא נמצאה דרך מותרת', {err: true});
@@ -2479,7 +2480,30 @@ function retCheck(){
    הנקודות נשמרות רק בטלפון. לקבוצה עולה רק המיקום האחרון, ורק אם הופעל שיתוף.
    ===================================================================== */
 let track = {day: null, pts: [], from: 0}, liveSt = 'rest', recRunning = false, webWatch = null, lastSent = null, posT = null;
-const myPos = () => track.pts.length ? track.pts[track.pts.length - 1] : null;
+/* מיקום חי במפה (בקשת נדב 7.12.2026: בלי כפתור הקלטה): כל עוד המפה פתוחה והאפליקציה בחזית. לא נשמר ולא נשלח.
+   ההקלטה של ימי הגלישה (לביצועים) ממשיכה לבד ברקע, כמו קודם */
+let livePos = null, liveWatch = null, meWant = false;
+const myPos = () => { const t = track.pts.length ? track.pts[track.pts.length - 1] : null; return t && (!livePos || t.t >= livePos.t) ? t : livePos; };
+function onLive(p){
+  const c = p.coords; livePos = {t: p.timestamp || Date.now(), lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude};
+  if(NAV && !recRunning) try{ navTick(); }catch(e){}
+  if(meWant){ meWant = false; centerOn(MV, livePos.lat, livePos.lon, Math.max(MV.z, 14.5)); }
+  if(screen === 'map') mapDraw();
+}
+function onLiveErr(e){ if(meWant){ meWant = false; toast('אין מיקום: ' + (e.code === 1 ? 'צריך לאשר מיקום' : 'אין קליטת GPS'), {err: true}); } }
+async function liveOn(on){
+  if(!navigator.geolocation) return;
+  if(on && liveWatch == null){
+    liveWatch = -1;
+    if(NATIVE){ try{ const p = await NPhone.locPerm(); if(!p?.granted){ liveWatch = null; if(meWant){ meWant = false; toast('צריך לאשר מיקום (הגדרות ← טלפון והרשאות)', {err: true}); } return; } }catch(e){ liveWatch = null; return; } }
+    if(liveWatch !== -1) return;
+    liveWatch = navigator.geolocation.watchPosition(onLive, onLiveErr, {enableHighAccuracy: true, maximumAge: 5000, timeout: 60000});
+  }
+  if(on && meWant && liveWatch !== -1) navigator.geolocation.getCurrentPosition(onLive, onLiveErr, {enableHighAccuracy: true, maximumAge: 10000, timeout: 30000});
+  if(!on && liveWatch != null && liveWatch !== -1){ navigator.geolocation.clearWatch(liveWatch); liveWatch = null; }
+}
+const liveSync = () => liveOn(screen === 'map' && !document.hidden);
+document.addEventListener('visibilitychange', liveSync);
 const recOn = () => recRunning;
 function shareCfg(){
   const pp = ל.powerPlan(D.config, groupSize(), 0), g = clActive();
@@ -2681,7 +2705,7 @@ const tileH = (ic, k, v, cls, attr) => `<div class="tile${cls ? ' ' + cls : ''}"
 const KIND_IC = {ski: '⛷️', lift: '🚡', queue: '⏳', walk: '🚶', rest: '☕'}, KIND_COL = {ski: '#1565C0', lift: '#27C4F2', queue: '#E8A317', walk: '#2E9E5B', rest: '#9AA7B8'};
 function statsHtml(){
   const days = dataDays();
-  if(!days.length) return `<div class="card empty">📊 עוד אין נתוני גלישה.<br>ההקלטה מתחילה לבד בימי הטיול${NATIVE ? '' : ' (באפליקציה)'}, או ⏺ במפה.</div>${boardHtml()}`;
+  if(!days.length) return `<div class="card empty">📊 עוד אין נתוני גלישה.<br>הנתונים נאספים לבד בימי הגלישה${NATIVE ? '' : ' (באפליקציה)'}.</div>${boardHtml()}`;
   if(!stDay || (stDay !== 'all' && !SUM[stDay])) stDay = days.includes(today()) ? today() : days[days.length - 1];
   const st = stDay === 'all' ? ל.sumStats(days.map(d => SUM[d].stats)) : SUM[stDay].stats;
   let h = `<div class="chips" data-stday="1">${days.map(d => `<button type="button" data-d="${d}" class="${d === stDay ? 'on' : ''}">${esc(dayLetter(d))}</button>`).join('')}${days.length > 1 ? `<button type="button" data-d="all" class="${stDay === 'all' ? 'on' : ''}">כל הטיול</button>` : ''}</div>`;
