@@ -327,7 +327,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <canvas id="map-cv" aria-label="מפת האתר"></canvas>
     <div id="map-tabs" role="tablist" aria-label="מפה ותוכניות"></div>
     <div id="map-legend"><div><i style="background:#2e7d32"></i>ירוק</div><div><i style="background:#1565c0"></i>כחול</div><div><i style="background:#d32f2f"></i>אדום</div>
-      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#555;height:2px;border-top:2px dashed #555;background:none"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div><div><i style="background:#D7CCC8;height:5px;border:1.5px solid #6D4C41"></i>כביש למלון</div><div><i style="background:none;height:0;border-top:3px dotted #00897B"></i>הליכה למלון</div></div>
+      <div><i style="background:#212121"></i>שחור</div><div><i style="background:#FFC107;height:5px;border:1.5px solid #263238"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div></div>
     <div id="map-banner" class="map-banner" hidden></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
@@ -380,6 +380,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div id="pf-menu"></div>
   <div class="pf-pg card" data-pg="look">
     <div class="field"><label>מראה</label><div class="opts" id="pf-theme"></div></div>
+    <div id="pf-mapstyle"></div>
     <div class="field"><label>גודל תצוגה</label><div class="opts" id="pf-fs"></div><div class="note" id="pf-fs-n"></div></div>
     <div class="field"><label for="s-accent">צבע ראשי</label><input type="color" id="s-accent" style="height:44px;padding:4px"></div>
     <div class="field"><label>סדר הלשוניות (לו״ז תמיד מוצגת)</label><div id="pf-nav"></div></div>
@@ -450,7 +451,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 10;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 11;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1811,7 +1812,8 @@ const edgePts = new Map();
 const edgeProj = i => edgePts.get(i) || (edgePts.set(i, G.edges[i].g.map(([la, lo]) => PJ(la, lo))), edgePts.get(i));
 const TERR = (() => { const r = ל.terrainRect(TERRAIN, Z0), img = new Image(); img.src = TERRAIN.img; img.onload = () => mapDraw(); return {r, img}; })();
 const HOME = (() => { const c = ל.elChain(G, MAP.home); const n = c ? G.nodes[c.nodes[0]] : null; return n ? PJ(n.lat, n.lon) : PJ(MAP.hotel.lat, MAP.hotel.lon); })();
-const LIFT_STROKE = '#16191E', SMALL_LIFT = new Set(['magic_carpet', 'rope_tow', 'platter', 't-bar', 'j-bar', 'zip_line']);
+// רכבלים בצהוב עם מסגרת כהה: שחור התבלבל עם המסלולים השחורים (בקשת נדב 7.12.2026)
+const LIFT_STROKE = '#FFC107', LIFT_EDGE = '#263238', LIFT_TEXT = '#1B1B1B', SMALL_LIFT = new Set(['magic_carpet', 'rope_tow', 'platter', 't-bar', 'j-bar', 'zip_line']);
 // צבע התוכנית והניווט: סגול-ורוד, כדי שלא יתבלבל עם מסלול כחול (בקשת נדב)
 const PLAN_COL = '#C026D3', PLAN_DONE = '#EBB4F2', PLAN_GLOW = 'rgba(192,38,211,.35)';
 
@@ -1836,10 +1838,10 @@ function zoomAt(v, f, x, y){
 }
 function centerOn(v, lat, lon, z){ const p = PJ(lat, lon); v.cx = p[0]; v.cy = p[1]; if(z) v.z = z; }
 
-/* --- אריחי טופו (OpenTopoMap): רק כשיש רשת והותר. נשמרים במטמון רק אריחים שנצפו --- */
+/* --- אריחי רקע (טופוגרפית / לוויין / רחובות, לפי ההגדרות): רק כשיש רשת והותר. נשמרים במטמון רק אריחים שנצפו --- */
 const TILES = new Map();
-function tile(z, x, y){
-  const u = ל.topoUrl(x, y, z); let t = TILES.get(u);
+function tile(st, z, x, y){
+  const u = ל.tileUrl(st, x, y, z); let t = TILES.get(u);
   if(!t){
     if(TILES.size > 400) for(const k of [...TILES.keys()].slice(0, 100)) TILES.delete(k);
     t = {img: new Image(), ok: false, bad: false}; t.img.crossOrigin = 'anonymous';
@@ -1860,15 +1862,15 @@ function drawMap(v, o){
   const R = TERR.r, a = toScr(v, [R.x, R.y]);
   if(TERR.img.complete && TERR.img.naturalWidth) c.drawImage(TERR.img, a[0], a[1], R.w * s, R.h * s);
   // טופו
-  let topo = false;
+  let topo = false; const st = ל.mapStyle(D.config), B = ל.BASEMAPS[st];
   if(o.topo !== false && topoOn() && v.z >= 11.5){
-    const tz = Math.max(11, Math.min(ל.TOPO.maxZoom, Math.round(v.z))), k = 2 ** (Z0 - tz), ts = 256 * k;
+    const tz = Math.max(11, Math.min(B.maxZoom, Math.round(v.z))), k = 2 ** (Z0 - tz), ts = 256 * k;
     const w0 = toWorld(v, 0, 0), w1 = toWorld(v, v.W, v.H);
     const x0 = Math.floor(w0[0] / ts), x1 = Math.floor(w1[0] / ts), y0 = Math.floor(w0[1] / ts), y1 = Math.floor(w1[1] / ts);
     if((x1 - x0 + 1) * (y1 - y0 + 1) <= 48){
-      c.globalAlpha = .82;
+      c.globalAlpha = B.alpha;
       for(let tx = x0; tx <= x1; tx++) for(let ty = y0; ty <= y1; ty++){
-        const t = tile(tz, tx, ty); if(!t.ok) continue;
+        const t = tile(st, tz, tx, ty); if(!t.ok) continue;
         const p = toScr(v, [tx * ts, ty * ts]); c.drawImage(t.img, p[0], p[1], ts * s + .5, ts * s + .5); topo = true;
       }
       c.globalAlpha = 1;
@@ -1893,7 +1895,7 @@ function drawMap(v, o){
   // רכבלים
   for(const e of ELS) if(e.lift && vis(e)){
     const big = !SMALL_LIFT.has(e.x.t);
-    line(e.pts, (big ? lw * .75 : lw * .45) + 3, 'rgba(255,255,255,.9)');
+    line(e.pts, (big ? lw * .75 : lw * .45) + 3, LIFT_EDGE);
     line(e.pts, big ? Math.max(2, lw * .75) : Math.max(1.2, lw * .45), LIFT_STROKE, big ? null : [4, 3]);
   }
   c.setLineDash([]);
@@ -1908,7 +1910,7 @@ function drawMap(v, o){
         for(const a of [Math.atan2(dy, dx)]){   // רק כיוון העלייה. "אפשר גם לרדת" כתוב בחלון של הרכבל (חץ כפול ב-65 בלבל, 6.12.2026)
           const ox = x, oy = y;
           c.beginPath(); c.moveTo(ox + k * Math.cos(a), oy + k * Math.sin(a)); c.lineTo(ox + k * Math.cos(a + 2.4), oy + k * Math.sin(a + 2.4)); c.lineTo(ox + k * Math.cos(a - 2.4), oy + k * Math.sin(a - 2.4)); c.closePath();
-          c.fillStyle = LIFT_STROKE; c.fill(); c.lineWidth = 1.6; c.strokeStyle = '#fff'; c.stroke();
+          c.fillStyle = LIFT_STROKE; c.fill(); c.lineWidth = 1.6; c.strokeStyle = LIFT_EDGE; c.stroke();
         }
       }
       acc -= L;
@@ -1931,8 +1933,8 @@ function drawMap(v, o){
   // תחנות: עיגול לבן = תחתונה, משולש שחור = עליונה. מסוע וצלחת קטנים רק בזום קרוב (המשולשים שלהם ליד תחתית 65 ב-Saltria נראו כמו ראש של 65)
   if(v.z >= 13.6) for(const e of ELS) if(e.lift && vis(e) && (!SMALL_LIFT.has(e.x.t) || v.z >= 16)){
     const b = toScr(v, e.pts[0]), t = toScr(v, e.pts[e.pts.length - 1]);
-    c.beginPath(); c.arc(b[0], b[1], 4.5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = LIFT_STROKE; c.stroke();
-    c.beginPath(); c.moveTo(t[0], t[1] - 6.5); c.lineTo(t[0] + 5.5, t[1] + 3.5); c.lineTo(t[0] - 5.5, t[1] + 3.5); c.closePath(); c.fillStyle = LIFT_STROKE; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke();
+    c.beginPath(); c.arc(b[0], b[1], 4.5, 0, 7); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2; c.strokeStyle = LIFT_EDGE; c.stroke();
+    c.beginPath(); c.moveTo(t[0], t[1] - 6.5); c.lineTo(t[0] + 5.5, t[1] + 3.5); c.lineTo(t[0] - 5.5, t[1] + 3.5); c.closePath(); c.fillStyle = LIFT_STROKE; c.fill(); c.strokeStyle = LIFT_EDGE; c.lineWidth = 1.5; c.stroke();
     if(e.x.e && (v.z >= 15 || (v.z >= 14 && !SMALL_LIFT.has(e.x.t)))){
       c.font = '600 9.5px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
       for(const [q, h] of [[b, e.x.e[0]], [t, e.x.e[1]]]){ const s2 = Math.round(h) + ' מ׳', w = c.measureText(s2).width + 6; c.fillStyle = 'rgba(255,255,255,.9)'; rr(c, q[0] - w / 2, q[1] + 8, w, 13, 4); c.fill(); c.fillStyle = '#30343B'; c.fillText(s2, q[0], q[1] + 15); }
@@ -1989,8 +1991,21 @@ function drawMap(v, o){
     if(o.route.length){ const l0 = edgeProj(o.route[o.route.length - 1]); if(!o.tiers) dot(c, toScr(v, edgeProj(o.route[0])[0]), 7, '#2E9E5B'); pin(c, toScr(v, l0[l0.length - 1]), PLAN_COL, '🏁'); }
   }
   // נבחר
-  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel), parts = o.selEdges?.length ? o.selEdges.map(edgeProj) : [e.pts];
-    for(const p of parts) line(p, lw + 9, 'rgba(255,214,0,.55)'); for(const p of parts) line(p, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555'); c.setLineDash([]); }
+  let slopeLbl = null;   // תוויות השיפוע מצוירות אחרי מספרי המסלולים, כדי שלא יוסתרו
+  if(o.sel && ELBY.get(o.sel)){ const e = ELBY.get(o.sel), parts = o.selEdges?.length ? o.selEdges.map(edgeProj) : [e.pts], sp = !e.lift && !o.selEdges?.length && slopeOf(e.x.id);
+    for(const p of parts) line(p, lw + 9, 'rgba(255,214,0,.55)');
+    if(sp){
+      // שיפוע לאורך המסלול (בקשת נדב 7.12.2026): צבע הרמה נשאר, וככל שהקטע תלול יותר הוא עבה וחזק יותר. הקטע הכי תלול מסומן באחוזים
+      const col = ל.DIFF_COLOR[e.x.d] || '#555';
+      for(const q of sp.segs){ const p = q.pts || (q.pts = q.g.map(([la, lo]) => PJ(la, lo))), k = ל.slopeLevel(q.pct);
+        line(p, lw + 2 + 5 * k, '#fff'); c.globalAlpha = .45 + .55 * k; line(p, lw + 5 * k, col); c.globalAlpha = 1; }
+      if(v.z >= 12.5) slopeLbl = () => { c.font = '700 11px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
+        for(const q of [...sp.segs].sort((a, b) => a.pct - b.pct)){ if(q.len < 120 || (q.pct !== sp.max && q.pct < 25)) continue;
+          const m = toScr(v, q.pts[Math.floor(q.pts.length / 2)]), t = '∠ ' + q.pct + '%', w = c.measureText(t).width + 10;
+          c.fillStyle = q.pct === sp.max ? col : '#fff'; rr(c, m[0] - w / 2, m[1] - 19, w, 17, 6); c.fill(); c.lineWidth = 1.2; c.strokeStyle = col; c.stroke();
+          c.fillStyle = q.pct === sp.max ? '#fff' : col; c.fillText(t, m[0], m[1] - 10); } };
+    } else for(const p of parts) line(p, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555');
+    c.setLineDash([]); }
   if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
   // מספרים ושמות
   if(v.z >= 13.4){
@@ -2007,10 +2022,11 @@ function drawMap(v, o){
       }
       if(!m) continue;
       used.push(m);
-      if(e.lift){ const t = '🚡 ' + (e.x.r || e.x.n.slice(0, 12)); const w = c.measureText(t).width + 10; c.fillStyle = LIFT_STROKE; rr(c, m[0] - w / 2, m[1] - 9, w, 18, 6); c.fill(); c.fillStyle = '#fff'; c.fillText(t, m[0], m[1] + .5); }
+      if(e.lift){ const t = '🚡 ' + (e.x.r || e.x.n.slice(0, 12)); const w = c.measureText(t).width + 10; c.fillStyle = LIFT_STROKE; rr(c, m[0] - w / 2, m[1] - 9, w, 18, 6); c.fill(); c.strokeStyle = LIFT_EDGE; c.lineWidth = 1.2; c.stroke(); c.fillStyle = LIFT_TEXT; c.fillText(t, m[0], m[1] + .5); }
       else { c.beginPath(); c.arc(m[0], m[1], 9, 0, 7); c.fillStyle = ל.DIFF_COLOR[e.x.d] || '#555'; c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#fff'; c.fillText(String(e.x.r).slice(0, 3), m[0], m[1] + .5); }
     }
   }
+  if(slopeLbl) slopeLbl();
   // מלון
   { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)), r = 15;
     c.beginPath(); c.roundRect(q[0] - r, q[1] - r, r * 2, r * 2, 8); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#00897B'; c.stroke();
@@ -2041,7 +2057,7 @@ function drawMap(v, o){
   if(o.replay){ const q = toScr(v, PJ(o.replay.lat, o.replay.lon)); dot(c, q, 8, '#FF3B30'); }
   // קרדיט
   c.font = '9px Rubik, sans-serif'; c.textAlign = 'left'; c.textBaseline = 'bottom'; c.fillStyle = 'rgba(20,30,45,.75)';
-  c.fillText(topo ? '© OpenStreetMap · OpenTopoMap (CC-BY-SA)' : '© OpenStreetMap · Terrarium', 6, v.H - 4);
+  c.fillText(topo ? B.credit : ל.BASEMAPS.plain.credit, 6, v.H - 4);
 }
 const PIMG = new Map();
 function photoImg(src){
@@ -2232,7 +2248,8 @@ function popRefresh(){
   box.innerHTML = `<button class="x" type="button" data-pop="close" aria-label="סגירה">✕</button>` + h; box.hidden = false;
 }
 const ropts = () => ל.routeOpts(D.config, liftStatusNow());
-const diffBadge = x => x.t ? `<span class="dbadge" style="background:${LIFT_STROKE}">🚡</span>` : `<span class="dbadge" style="background:${ל.DIFF_COLOR[x.d] || '#777'}">${esc(x.r || '')}</span>`;
+const SLOPES = new Map(), slopeOf = id => { if(!SLOPES.has(id)) SLOPES.set(id, ל.slopeProfile(G.el(id))); return SLOPES.get(id); };
+const diffBadge = x => x.t ? `<span class="dbadge" style="background:${LIFT_STROKE};box-shadow:inset 0 0 0 1px ${LIFT_EDGE}">🚡</span>` : `<span class="dbadge" style="background:${ל.DIFF_COLOR[x.d] || '#777'}">${esc(x.r || '')}</span>`;
 function popHtml(){
   const me = myPos(), now = Date.now();
   if(popKind === 'el'){
@@ -2242,6 +2259,7 @@ function popHtml(){
     return `<h3>${diffBadge(x)} ${esc(ל.elName(x))}</h3>${he ? `<div class="he">${esc(he)}</div>` : ''}
       <div class="row">${x.t ? `<span>${esc(ל.LIFT_NAME[x.t] || 'רכבל')}</span>` : `<span>${esc(ל.DIFF_NAME[x.d] || '')}</span>`}<span>📏 <b>${bdi(km(x.len || 0) + ' ק״מ')}</b></span>
         ${drop ? `<span>${x.t ? '↑' : '↓'} <b>${bdi(Math.abs(drop) + ' מ׳')}</b></span>` : ''}${x.dur ? `<span>⏱ <b>${bdi(Math.round(x.dur) + ' דק׳')}</b></span>` : ''}<span>${esc(area)}</span></div>
+      ${(() => { const sp = !x.t && slopeOf(x.id); return sp ? `<div class="row slope"><span>📐 שיפוע ממוצע <b>${bdi(sp.avg + '%')}</b></span><span>הכי תלול <b style="color:${ל.DIFF_COLOR[x.d] || 'inherit'}">${bdi(sp.max + '%')}</b> (${ל.slopeName(sp.max)})</span><span class="muted">בקירוב, ממודל גובה</span></div>` : ''; })()}
       ${x.t && x.e ? `<div class="row"><span>⬆ עולה מ-<b>${bdi(Math.round(x.e[0]) + ' מ׳')}</b> ל-<b>${bdi(Math.round(x.e[1]) + ' מ׳')}</b></span>${x.both ? '<span>↕ אפשר גם לרדת בו</span>' : ''}</div>` : ''}
       ${(() => { const r = !x.t && ל.routeRecords(allRuns()).find(q => q.key === x.id); const one = !x.t && allRuns().filter(q => q.el === x.id && q.els?.length <= 1);
         return r ? `<div class="row">🏆 השיא שלי: <b>${mmss(r.best.sec * 1000)}</b> · ${r.n} פעמים</div>` : one && one.length ? `<div class="row">⛷️ גלשתי פעם אחת: ${mmss(one[0].sec * 1000)}</div>` : ''; })()}
@@ -3145,17 +3163,17 @@ var pfPage = null;
 const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר כשמחזיקים פעילות, קובץ או תוכנית', true],
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
-const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track', 'warmVoice', 'warmBeep', 'topo'];
+const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
   liftClose: 'מתי הרכבלים נסגרים. לפיה מחושבת התראת החזרה', returnAlerts: 'התראה כשצריך להתחיל לחזור לרכבל 83 (לפי המיקום וסיום הגלישה בלו״ז)',
   offRoute: 'רטט והקראה כשסוטים מתוכנית או ממסלול ניווט', track: 'בימי הטיול ההקלטה מתחילה לבד בפתיחה (06:00–19:00). עצירה ידנית תקפה עד מחר',
-  warmVoice: 'הקראה בעברית של שם התרגיל', warmBeep: 'צפצוף ורטט בסוף כל תרגיל', topo: 'רקע טופוגרפי מפורט (OpenTopoMap). בלי רשת: רקע השטח שבאפליקציה'};
+  warmVoice: 'הקראה בעברית של שם התרגיל', warmBeep: 'צפצוף ורטט בסוף כל תרגיל', mapStyle: 'טופוגרפית: קווי גובה ושבילים. לוויין: צילום אמיתי. רחובות: מפת OSM רגילה. שטח בלבד: בלי רשת בכלל. בלי קליטה תמיד מוצג רקע השטח שבאפליקציה'};
 function pfPages(){
   const s = clState(), n = clAllReqs().length, P = ל.POWER[pref('power')] || ל.POWER.normal;
   return [['ski', '⛷️', 'סקי', `${pref('pass') === 'local' ? 'Val Gardena – Alpe di Siusi' : 'Dolomiti Superski'} · רכבלים נסגרים ${pref('liftClose')}`],
     ['power', '🔋', 'סוללה ורשת', pref('offline') ? '✈️ ללא אינטרנט' : 'עדכונים: ' + P.label],
     ['group', '👥', 'קבוצה', (n ? `📨 ${n} · ` : '') + (s.lists[0] ? s.lists[0].name + (pref('shareLoc') ? ' · 📍 מיקום משותף' : '') : s.pend.length ? '⏳ מחכה לאישור' : 'יצירה או הצטרפות')],
-    ['look', '🎨', 'תצוגה ולשוניות', `${{system: 'לפי הטלפון', light: 'בהיר', dark: 'כהה'}[D.config.theme || 'system']} · גודל ${Object.fromEntries(FS_NAMES)[fsNow()]} · סדר הלשוניות`],
+    ['look', '🎨', 'תצוגה ולשוניות', `${{system: 'לפי הטלפון', light: 'בהיר', dark: 'כהה'}[D.config.theme || 'system']} · מפה: ${ל.BASEMAPS[pref('mapStyle')].label} · גודל ${Object.fromEntries(FS_NAMES)[fsNow()]}`],
     ['behav', '⚙️', 'התנהגות', 'רטט, יציאה, צליל טיימר'],
     NATIVE && ['phone', '📱', 'טלפון והרשאות', 'מיקום ברקע, התראות, סוללה'],
     ['data', '📤', 'ייצוא וגיבוי', 'גיבוי, שחזור, אקסל, GPX'],
@@ -3192,12 +3210,13 @@ function renderPrefs(){
   $('s-accent').value = accentNow();
   $('pf-behav').innerHTML = PF_TOGGLES.map(([k, t, sub, def]) => `<label><span>${t}<small>${sub}</small></span><input type="checkbox" data-tg="${k}"${(D.config[k] ?? def) ? ' checked' : ''}></label>`).join('');
   $('pf-ski').innerHTML = SKI_PAGE.map(prefRow).join('');
+  $('pf-mapstyle').innerHTML = prefRow('mapStyle');
   // סוללה ורשת
   const n = groupSize(), pp = ל.powerPlan(D.config, Math.max(2, n), 0), P = ל.POWER[pref('power')] || ל.POWER.normal;
   $('pf-power').innerHTML = prefRow('offline') + `<div class="field"><label>עדכונים בזמן אמת</label><div class="opts">${Object.entries(ל.POWER).map(([k, x]) => `<button type="button" data-sp="power" data-v="${k}" class="${pref('power') === k ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     <div class="note">${esc(P.note)}.\nבעמידה ממושכת (מעל 3 דקות, למשל בצהריים) ה-GPS מאט לבד.</div></div>
     <div class="note">📍 ${pref('offline') ? 'ללא אינטרנט: המיקום לא נשלח לאף אחד.' : pp.share ? `לחברים: כל ${pp.share.moving} שנ׳ בתנועה, כל ${pp.share.still} שנ׳ בעמידה (לפי ${Math.max(2, n)} בקבוצה).` : 'המיקום לא משותף (הגדרות ← קבוצה).'}
-${pref('offline') ? '' : '🔋 מה עוד חוסך: "חיסכון בסוללה", לכבות את המפה הטופוגרפית, ולסגור את המסך (ההקלטה ממשיכה).'}</div>`;
+${pref('offline') ? '' : '🔋 מה עוד חוסך: "חיסכון בסוללה", סגנון מפה "שטח בלבד" (הגדרות ← תצוגה), ולסגור את המסך (ההקלטה ממשיכה).'}</div>`;
   // קבוצה: שיתוף רק בהסכמה
   renderPfShare();
   $('pf-gshare').innerHTML = ['shareLoc', 'shareBattery', 'shareStats'].map(k => { const p = ל.SKI_PREFS.find(x => x.k === k);
@@ -3279,7 +3298,7 @@ async function setPref(k, v, el){
   if(['offline', 'power', 'shareLoc', 'shareBattery'].includes(k)) trackSync();
   if(k === 'shareStats' && v) Object.keys(SUM).forEach(shareDayStats);
   if(k === 'shareLoc' && !v && clActive() && CL.user) grpPut('loc', {id: CL.user.uid, uid: CL.user.uid, deleted: true});
-  if(k === 'topo') mapDraw();
+  if(k === 'mapStyle') mapDraw();
   planCache.clear(); renderPrefs();
 }
 $('scr-prefs').addEventListener('change', e => {

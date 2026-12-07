@@ -938,6 +938,27 @@ function routeHome(G, lat, lon, o) {
 }
 
 /** חיתוך קו בנקודה לאורכו (מטרים מההתחלה): [לפני, אחרי]. שני החלקים כוללים את נקודת החיתוך */
+/** שיפוע לאורך מסלול (בקשת נדב 7.12.2026), מהפרופיל x.p: 12 גבהים (Copernicus DEM 90 מ׳) בנקודות sample(g, 12),
+    אותה נוסחה כמו בבניית המפה. קטעים קצרים מ-120 מ׳ מתאחדים (גם האחרון, עם הקודם), כדי שרעש של הגבהים לא ייראה כקיר.
+    מחזיר {avg, max, segs: [{g, len, pct}]} באחוזים (ירידה/מרחק אופקי), או null בלי פרופיל */
+function slopeProfile(x) {
+  if (!x || !x.g || x.g.length < 2) return null;
+  const MIN = 120, n = x.g.length, idx = n <= 12 ? x.g.map((_, i) => i) : Array.from({length: 12}, (_, i) => Math.round(i * (n - 1) / 11));
+  const el = x.p && x.p.length === idx.length ? x.p : x.e ? [x.e[0], x.e[1]] : null;
+  if (!el) return null;
+  const at = el === x.p ? idx : [0, n - 1], cut = [0];
+  for (let k = 1; k < at.length; k++) if (lineLen(x.g.slice(at[cut[cut.length - 1]], at[k] + 1)) >= MIN || k === at.length - 1) cut.push(k);
+  // קטע אחרון קצר מתאחד עם הקודם
+  if (cut.length > 2 && lineLen(x.g.slice(at[cut[cut.length - 2]], at[cut[cut.length - 1]] + 1)) < MIN) cut.splice(cut.length - 2, 1);
+  const segs = cut.slice(1).map((k, i) => { const j = cut[i], g = x.g.slice(at[j], at[k] + 1), len = lineLen(g); return {g, len, pct: len ? Math.round((el[j] - el[k]) / len * 100) : 0}; });
+  const tot = segs.reduce((t, s) => t + s.len, 0);
+  if (tot < 100) return null;   // קצר מדי: ברזולוציה של 90 מ׳ זה רעש
+  return {avg: tot ? Math.round((el[0] - el[el.length - 1]) / tot * 100) : 0, max: Math.max(0, ...segs.map(s => s.pct)), segs};
+}
+/** כמה בולט קטע לפי השיפוע שלו: 0 (מישורי) עד 1 (40% ומעלה). המסלול נשאר בצבע הרמה שלו, ורק העוצמה והעובי משתנים */
+const slopeLevel = pct => clamp((pct - 5) / 35, 0, 1);
+/** שם לשיפוע: עדין, בינוני, תלול, תלול מאוד */
+const slopeName = pct => pct < 12 ? 'עדין' : pct < 25 ? 'בינוני' : pct < 40 ? 'תלול' : 'תלול מאוד';
 function splitLine(g, along) {
   const ky = 111320;
   let acc = 0;
@@ -1069,7 +1090,20 @@ function terrainRect(T, z) {
 /** מפה טופוגרפית כשיש רשת (OpenTopoMap). נשמרים במטמון רק אריחים שנצפו; אסור להוריד מראש אזור שלם */
 const TOPO = {url: 'https://{s}.tile.opentopomap.org/{z}/{x}/{y}.png', subs: 'abc', maxZoom: 17,
   credit: 'מפה: © OpenStreetMap, SRTM | סגנון: © OpenTopoMap (CC-BY-SA) | שטח: Terrarium (AWS Open Data)'};
-function topoUrl(x, y, z) { return TOPO.url.replace('{s}', TOPO.subs[(x + y) % 3]).replace('{z}', z).replace('{x}', x).replace('{y}', y); }
+function topoUrl(x, y, z) { return tileUrl('topo', x, y, z); }
+/** סגנונות רקע למפה (בקשת נדב 7.12.2026). כולם אריחים חינמיים שנצפים בלבד, בלי הורדה מראש. plain: רק רקע השטח שבאפליקציה, בלי רשת */
+const BASEMAPS = {
+  topo: {label: 'טופוגרפית', url: TOPO.url, subs: TOPO.subs, maxZoom: 17, alpha: .82, credit: '© OpenStreetMap · OpenTopoMap (CC-BY-SA)'},
+  sat: {label: 'לוויין', url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', maxZoom: 18, alpha: 1, credit: '© OpenStreetMap · Esri, Maxar, Earthstar Geographics'},
+  street: {label: 'רחובות', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 18, alpha: .9, credit: '© OpenStreetMap'},
+  plain: {label: 'שטח בלבד', url: null, credit: '© OpenStreetMap · Terrarium'},
+};
+/** הסגנון שנבחר. מי שכיבה בעבר את "מפה טופוגרפית" (topo: false) מקבל "שטח בלבד" */
+function mapStyle(config) { const v = config && config.mapStyle; return BASEMAPS[v] ? v : config && config.topo === false ? 'plain' : 'topo'; }
+function tileUrl(style, x, y, z) {
+  const B = BASEMAPS[style]; if (!B || !B.url) return null;
+  return B.url.replace('{s}', B.subs ? B.subs[(x + y) % B.subs.length] : '').replace('{z}', z).replace('{x}', x).replace('{y}', y);
+}
 
 /* ---------- הקלטת גלישה ----------
    נקודה: {t ms, lat, lon, alt, acc (דיוק במטרים), spd (מ/ש מה-GPS, לא חובה)}.
@@ -1737,9 +1771,9 @@ const SKI_PREFS = [
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
-  {k: 'topo', label: 'מפה טופוגרפית כשיש רשת', type: 'toggle', def: true},
+  {k: 'mapStyle', label: 'סגנון המפה', type: 'choice', def: 'topo', options: [['topo', 'טופוגרפית'], ['sat', 'לוויין'], ['street', 'רחובות'], ['plain', 'שטח בלבד']]},
 ];
-function skiPref(config, k) { const p = SKI_PREFS.find(x => x.k === k); return config && config[k] != null ? config[k] : p ? p.def : undefined; }
+function skiPref(config, k) { if (k === 'mapStyle') return mapStyle(config); const p = SKI_PREFS.find(x => x.k === k); return config && config[k] != null ? config[k] : p ? p.def : undefined; }
 /** רמות עדכון (סוללה). GPS: כל כמה זמן דוגמים ומאיזה מרחק. share: מינימום שניות בין שליחות לחברים (בתנועה/בעמידה).
     בעמידה ממושכת (מעל 3 דקות, למשל בצהריים) ה-GPS מאט לבד. בחיסכון: מהירות שיא פחות מדויקת, וזיהוי רכבלים איטי יותר */
 const POWER = {
@@ -1751,7 +1785,7 @@ const POWER = {
 function netAllowed(config, what) {
   if (skiPref(config, 'offline')) return false;
   if (what === 'share') return !!skiPref(config, 'shareLoc');
-  if (what === 'topo') return !!skiPref(config, 'topo');
+  if (what === 'topo') return mapStyle(config) !== 'plain';
   return true;
 }
 /** תוכנית העדכון בפועל: לפי רמת העדכון, גודל הקבוצה (מכסה), עמידה ממושכת ומצב ללא אינטרנט.
@@ -1893,7 +1927,7 @@ return {
   actUpdate, actMove, actReorder, actAdd, actDuplicate, actCopyToDay, actRemove, actStatus, actReminders, warmFor, daySummaryLine,
   WARM_PLANS, warmPlans, warmTotal, warmStart, warmTick, warmPause, warmResume, warmSkip, warmView, warmCopy, warmMoveEx,
   DIFF, DIFF_NAME, DIFF_COLOR, LIFT_NAME, buildGraph, edgeOk, dijkstra, route, pathInfo, steps, elName, nearestNode, nearestEdge, whereAmI,
-  elChain, entryNodes, walkTo, planCompile, planFill, planAtoB, planLoop, routeHome, navStart, navUpdate, returnAlert, liftStatus, statusMark, statusMap, needsSuperski, searchMap, project, unproject, terrainRect, TOPO, topoUrl,
+  elChain, entryNodes, walkTo, planCompile, planFill, planAtoB, planLoop, routeHome, navStart, navUpdate, returnAlert, liftStatus, statusMark, statusMap, needsSuperski, searchMap, project, unproject, terrainRect, TOPO, topoUrl, BASEMAPS, mapStyle, tileUrl,
   KINDS, KIND_HE, STATUS_HE, TRACK, cleanTrack, kinematics, classifyPoints, segmentTrack, matchSegment, analyzeDay, dayStats, emptyStats, runGroups, runInfo,
   pointKmh, pointAt, replayAt, daySeries, timeSplit, SPEED_BANDS, speedColor, speedLines, sumStats, compareDays, shareStats, coverage, gpx, packTrack, unpackTrack, liveStatus,
   CL_COLS, QUICK_MSGS, LOC_RULE, locRuleFor, locShouldSend, locWritesPerDay, locReadsPerDay, locPayload, friendView, meetPoint, joinFriend, arrived, BOARD_METRICS, groupBoard, sumShared,
@@ -1901,6 +1935,6 @@ return {
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
-  cropRect, splitLine, navTiers, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
+  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });
