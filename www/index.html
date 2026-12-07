@@ -8,7 +8,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#0D47A1">
 <meta name="robots" content="noindex,nofollow">
-<title>טיול סקי</title>
+<title>סקי</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -451,7 +451,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 11;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 12;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -465,7 +465,8 @@ const ל = window.ליבה;
 const NATIVE = !!window.Capacitor?.isNativePlatform?.();
 if(NATIVE) document.documentElement.classList.add('native');
 const LOCAL = NATIVE && !!window.LOCAL_APP;
-const APP_NAME = 'טיול סקי', APP_VER = '1.0';
+// השם המוצג "סקי" (בקשת נדב 7.12.2026). APP_ID נשאר "טיול סקי": הוא מסמן את קובצי הגיבוי, וכך גיבויים ישנים עדיין משוחזרים
+const APP_NAME = 'סקי', APP_ID = 'טיול סקי', APP_VER = '1.0';
 const APK_URL = 'https://nadavbenmenan.github.io/ski/ski.apk?v=1.0';
 const NPhone = NATIVE ? window.Capacitor.Plugins.Phone : null;
 const NAlarm = NATIVE ? window.Capacitor.Plugins.Alarm : null, NLN = NATIVE ? window.Capacitor.Plugins.LocalNotifications : null;
@@ -508,7 +509,7 @@ function mirrorData(){
   for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(PFX) || k.startsWith('ski.')) o[k] = localStorage.getItem(k); }
   return o;
 }
-const mirrorText = () => JSON.stringify({app: APP_NAME, v: 1, at: new Date().toISOString(), data: mirrorData()});
+const mirrorText = () => JSON.stringify({app: APP_ID, v: 1, at: new Date().toISOString(), data: mirrorData()});
 async function mirrorNow(){ if(!LOCAL || !mirrorReady) return; clearTimeout(mirrorT); try{ await NPhone.write({name: 'mirror', text: mirrorText()}); }catch(e){} }
 function mirrorSoon(){ if(!LOCAL || !mirrorReady) return; clearTimeout(mirrorT); mirrorT = setTimeout(mirrorNow, 1500); }
 if(LOCAL){
@@ -1363,7 +1364,7 @@ function restoreBackup(){
   inp.onchange = async () => {
     try{
       const m = JSON.parse(await inp.files[0].text());
-      if(!m || m.app !== APP_NAME || !m.data) return toast('זה לא קובץ גיבוי של טיול סקי', {err: true});
+      if(!m || m.app !== APP_ID || !m.data) return toast('זה לא קובץ גיבוי של סקי', {err: true});
       if(!await sure(`לשחזר את הגיבוי מ-${String(m.at || '').slice(0, 10)}?`, 'שחזור', {note: 'מה שבטלפון עכשיו יוחלף במה שבגיבוי', danger: true})) return;
       const keep = store(PFX + 'גיבוי');
       localStorage.clear(); for(const [k, v] of Object.entries(m.data)) localStorage.setItem(k, v);
@@ -1843,7 +1844,7 @@ const TILES = new Map();
 function tile(st, z, x, y){
   const u = ל.tileUrl(st, x, y, z); let t = TILES.get(u);
   if(!t){
-    if(TILES.size > 400) for(const k of [...TILES.keys()].slice(0, 100)) TILES.delete(k);
+    if(TILES.size > 600) for(const k of [...TILES.keys()].slice(0, 150)) TILES.delete(k);
     t = {img: new Image(), ok: false, bad: false}; t.img.crossOrigin = 'anonymous';
     t.img.onload = () => { t.ok = true; mapDrawSoon(); }; t.img.onerror = () => { t.bad = true; };
     t.img.src = u; TILES.set(u, t);
@@ -1870,8 +1871,18 @@ function drawMap(v, o){
     if((x1 - x0 + 1) * (y1 - y0 + 1) <= 48){
       c.globalAlpha = B.alpha;
       for(let tx = x0; tx <= x1; tx++) for(let ty = y0; ty <= y1; ty++){
-        const t = tile(st, tz, tx, ty); if(!t.ok) continue;
-        const p = toScr(v, [tx * ts, ty * ts]); c.drawImage(t.img, p[0], p[1], ts * s + .5, ts * s + .5); topo = true;
+        const t = tile(st, tz, tx, ty), p = toScr(v, [tx * ts, ty * ts]), W = ts * s + .5;
+        if(t.ok){ c.drawImage(t.img, p[0], p[1], W, W); topo = true; continue; }
+        // עד שהאריח נטען: חלק מוגדל של אריח מרמה קודמת שכבר בזיכרון, או 4 אריחים מהרמה הבאה (כך אין הבהוב לבן בזום, 7.12.2026)
+        let ok = false;
+        for(let dz = 1; dz <= 5 && !ok; dz++){
+          const pt = TILES.get(ל.tileUrl(st, tx >> dz, ty >> dz, tz - dz)); if(!pt?.ok) continue;
+          const sub = 256 / 2 ** dz; c.drawImage(pt.img, (tx - ((tx >> dz) << dz)) * sub, (ty - ((ty >> dz) << dz)) * sub, sub, sub, p[0], p[1], W, W); ok = topo = true;
+        }
+        if(!ok) for(let i = 0; i < 4; i++){
+          const ch = TILES.get(ל.tileUrl(st, tx * 2 + (i & 1), ty * 2 + (i >> 1), tz + 1));
+          if(ch?.ok){ c.drawImage(ch.img, p[0] + (i & 1) * W / 2, p[1] + (i >> 1) * W / 2, W / 2 + .5, W / 2 + .5); topo = true; }
+        }
       }
       c.globalAlpha = 1;
     }
@@ -3317,7 +3328,7 @@ $('scr-prefs').addEventListener('click', e => {
 /* ---------- התקנה חדשה: שם, או שחזור מגיבוי ---------- */
 function onboard(){
   $('o-body').innerHTML = `<div style="text-align:center;padding-top:30px"><img src="icon-192.png" width="96" height="96" alt="" style="border-radius:22px">
-    <h2 style="padding:0;font-size:24px">⛷️ טיול סקי</h2><div class="note">Dolomites · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))} 2027</div></div>
+    <h2 style="padding:0;font-size:24px">⛷️ סקי</h2><div class="note">Dolomites · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))} 2027</div></div>
     <div class="field"><label for="o-name">איך קוראים לך? (מה שחברי הקבוצה רואים)</label><input id="o-name" autocomplete="off"></div>
     <div class="field" style="display:flex;align-items:center;gap:12px"><span id="o-av" class="av" style="width:56px;height:56px;font-size:24px">📷</span><button class="btn" type="button" id="o-photo">📷 תמונת פנים</button><span class="muted" style="font-size:12.5px">החברים יראו אותך איתה במפה</span></div>
     <div class="note">• לו״ז: כל הטיול, שעה אחר שעה\n• מסלולים: מפה, ניווט, חברים ונקודת מפגש\n• ביצועים: הקלטה וסטטיסטיקות\n• חימום: עם טיימר לכל תרגיל\n🔒 המיקום והקבצים נשארים בטלפון. לקבוצה עולה רק מה שבוחרים.</div>

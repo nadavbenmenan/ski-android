@@ -1098,8 +1098,8 @@ const BASEMAPS = {
   street: {label: 'רחובות', url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png', maxZoom: 18, alpha: .9, credit: '© OpenStreetMap'},
   plain: {label: 'שטח בלבד', url: null, credit: '© OpenStreetMap · Terrarium'},
 };
-/** הסגנון שנבחר. מי שכיבה בעבר את "מפה טופוגרפית" (topo: false) מקבל "שטח בלבד" */
-function mapStyle(config) { const v = config && config.mapStyle; return BASEMAPS[v] ? v : config && config.topo === false ? 'plain' : 'topo'; }
+/** הסגנון שנבחר. ברירת המחדל "רחובות" לכולם (בקשת נדב 7.12.2026). מי שכיבה בעבר את "מפה טופוגרפית" (topo: false) מקבל "שטח בלבד" */
+function mapStyle(config) { const v = config && config.mapStyle; return BASEMAPS[v] ? v : config && config.topo === false ? 'plain' : 'street'; }
 function tileUrl(style, x, y, z) {
   const B = BASEMAPS[style]; if (!B || !B.url) return null;
   return B.url.replace('{s}', B.subs ? B.subs[(x + y) % B.subs.length] : '').replace('{z}', z).replace('{x}', x).replace('{y}', y);
@@ -1771,7 +1771,7 @@ const SKI_PREFS = [
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
-  {k: 'mapStyle', label: 'סגנון המפה', type: 'choice', def: 'topo', options: [['topo', 'טופוגרפית'], ['sat', 'לוויין'], ['street', 'רחובות'], ['plain', 'שטח בלבד']]},
+  {k: 'mapStyle', label: 'סגנון המפה', type: 'choice', def: 'street', options: [['street', 'רחובות'], ['topo', 'טופוגרפית'], ['sat', 'לוויין'], ['plain', 'שטח בלבד']]},
 ];
 function skiPref(config, k) { if (k === 'mapStyle') return mapStyle(config); const p = SKI_PREFS.find(x => x.k === k); return config && config[k] != null ? config[k] : p ? p.def : undefined; }
 /** רמות עדכון (סוללה). GPS: כל כמה זמן דוגמים ומאיזה מרחק. share: מינימום שניות בין שליחות לחברים (בתנועה/בעמידה).
