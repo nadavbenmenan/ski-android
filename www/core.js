@@ -617,7 +617,8 @@ function buildGraph(map, opts) {
       if (best) addEdge({kind: 'walk', town: true, from: best.m.id, to: n.id, sec: best.d / 0.8, len: best.d, g: [[best.m.lat, best.m.lon], [n.lat, n.lon]], el: ''});
     }
   }
-  const byEl = new Map();
+  // פריט בתוכנית יכול להיות קטע ("el~lat,lon~lat,lon"): byEl ו-el מתעלמים מהסיומת (מהאופניים, 8.12.2026)
+  const byEl = new (class extends Map { get(k) { return super.get(typeof k === 'string' ? k.split('~')[0] : k); } })();
   for (const e of edges) if (e.el) (byEl.get(e.el) || byEl.set(e.el, []).get(e.el)).push(e.id);
   // אינדקס מרחבי לקשתות (תא של כ-220 מ׳): חיפוש "הקו הקרוב" מהיר גם ל-15 אלף נקודות GPS
   const eGrid = new Map();
@@ -630,7 +631,7 @@ function buildGraph(map, opts) {
     }
     for (const k of ks) (eGrid.get(k) || eGrid.set(k, []).get(k)).push(e.id);
   }
-  return {nodes, edges, byEl, el: id => elById.get(id), opts: o, map, eGrid, cell};
+  return {nodes, edges, byEl, el: id => elById.get(typeof id === 'string' ? id.split('~')[0] : id), opts: o, map, eGrid, cell};
 }
 /** אילו קשתות מותרות לפי הגדרות: קושי מקסימלי, אזורים (סקי פס), רכבלים סגורים, הימנעות */
 function edgeOk(G, e, o) {
@@ -814,16 +815,22 @@ function planCompile(G, els, o) {
   const legs = [], problems = [], eids = [];
   let cur = null;
   for (let k = 0; k < els.length; k++) {
-    const el = els[k], x = G.el(el), es = (G.byEl.get(el) || []).map(i => G.edges[i]);
+    const el = planEl(els[k]), x = G.el(el), es = (G.byEl.get(el) || []).map(i => G.edges[i]);
     if (!x || !es.length) { problems.push({i: k, text: 'לא נמצא במפה'}); cur = null; continue; }
     if (x.t && o?.status?.[x.id] === 'closed') problems.push({i: k, text: 'הרכבל סגור'});
     if (!x.t && DIFF[x.d] > (o?.maxDiff ?? 3)) problems.push({i: k, text: 'קשה מהרמה שנבחרה'});
-    const entries = entryNodes(G, el);
+    // קטע (חיתוך בעורך, 8.12.2026): נוסעים מהצומת הקרוב לנקודה הראשונה לצומת הקרוב לשנייה
+    const rg = planRange(els[k]), chR = rg && elChain(G, el);
+    const nearN = p => chR.nodes.reduce((b, v) => { const d = dist([G.nodes[v].lat, G.nodes[v].lon], p); return d < b.d ? {v, d} : b; }, {v: chR.nodes[0], d: Infinity}).v;
+    const rA = rg ? nearN(rg.a) : null, rB = rg ? nearN(rg.b) : null;
+    const entries = rg ? [rA] : entryNodes(G, el);
     let link = null;
+    if (cur == null && rg) cur = rA;
     if (cur == null) cur = es.filter(e => !e.rev).sort((a, b) => a.part - b.part)[0].from;
     else if (!entries.includes(cur)) {
-      const R = linkReach(G, entries, o), w = R.has(cur) ? linkPathFrom(R, cur, G) : null;
+      const R = linkReach(G, entries, o); let w = R.has(cur) ? linkPathFrom(R, cur, G) : null;
       if (w && w.length) { link = w; cur = G.edges[w[w.length - 1]].to; }
+      else if ((w = routeTo(G, cur, entries, o))) { link = w; cur = G.edges[w[w.length - 1]].to; }   // חיבור אוטומטי בדרך המהירה (מסלולים ורכבלים)
       else {
         problems.push({i: k, text: 'אין חיבור מ"' + elName(G.el(els[k - 1])) + '" אל "' + elName(x) + '"', gap: [cur, entries[0]]});
         cur = x.t ? entries[0] : es.filter(e => !e.rev).sort((a, b) => a.part - b.part)[0].from;
@@ -843,15 +850,17 @@ function planCompile(G, els, o) {
       }
     }
     // היעד: צומת שממנו נכנסים לבא (הכי מוקדם), או סוף האלמנט
-    let goal = null;
-    const nxEntries = els[k + 1] ? entryNodes(G, els[k + 1]) : null;
+    let goal = rg ? (D.has(rB) && rB !== cur ? rB : null) : null;
+    if (rg && goal == null) { problems.push({i: k, text: 'לא נוסעים ב"' + elName(x) + '" בכיוון הזה'}); legs.push({el, edges: [], link: link || null}); continue; }
+    const nxR = els[k + 1] ? planRange(els[k + 1]) : null;
+    const nxEntries = rg ? null : els[k + 1] ? (nxR ? [(() => { const c2 = elChain(G, nxR.el); return c2.nodes.reduce((b, v) => { const d = dist([G.nodes[v].lat, G.nodes[v].lon], nxR.a); return d < b.d ? {v, d} : b; }, {v: c2.nodes[0], d: Infinity}).v; })()] : entryNodes(G, els[k + 1])) : null;
     const reach = [...D.keys()].sort((a, b) => D.get(a) - D.get(b));
     const canExit = v => v !== cur;     // נוסעים לפחות קטע אחד באלמנט (מרכבל יורדים רק בתחנה השנייה)
     // יציאה: הצומת שממנו הכי מהר נכנסים לבא, ישירות או בקישור (הליכה / מסלול חיבור בלי מספר)
     // מיזוג ופיצול (בקשת נדב 6.12.2026): קודם צומת משותף או הליכה קצרה מאוד (עד 30 מ׳), ואחר כך הליכה ארוכה יותר.
     // בין צמתים באותה רמה: האחרון לאורך האלמנט הנוכחי, כל עוד אפשר עוד לנסוע בבא ממנו (אחרת יורדים מוקדם מדי לאמצע הבא, כמו 70 ← 69)
     if (nxEntries) {
-      const R = linkReach(G, nxEntries, o), nx = els[k + 1];
+      const R = linkReach(G, nxEntries, o), nx = planEl(els[k + 1]);
       const entryOf = v => { const w = linkPathFrom(R, v, G); return w && w.length ? G.edges[w[w.length - 1]].to : v; };
       const rides = v => G.nodes[entryOf(v)].out.some(i => G.edges[i].el === nx);
       const cands = reach.filter(v => canExit(v) && R.has(v));
@@ -872,6 +881,101 @@ function planCompile(G, els, o) {
   }
   const info = pathInfo(G, eids, o);
   return Object.assign(info, {legs, problems, valid: !problems.length && legs.length > 0});
+}
+/** הדרך הקצרה מצומת לאחד היעדים (עד 6 ק״מ), כרשימת קשתות, או null */
+function routeTo(G, from, targets, o) {
+  if (from == null || !targets.length) return null;
+  const {D, P} = dijkstra(G, from, o);
+  const t = targets.filter(v => D[v] < Infinity).sort((a, b) => D[a] - D[b])[0];
+  if (t == null || t === from) return null;
+  const out = []; for (let v = t; v !== from; v = G.edges[P[v]].from) out.unshift(P[v]);
+  return out.reduce((s, i) => s + G.edges[i].len, 0) <= 6000 ? out : null;   // סקי: עד 6 ק״מ (רכבל ארוך)
+}
+/* --- קטע בתוכנית (מהאופניים, בקשת נדב 7.12.2026; בסקי מ-8.12.2026): "el~lat,lon~lat,lon" = רוכבים ב-el מהצומת הקרוב לנקודה הראשונה לצומת הקרוב לשנייה.
+   פריט בלי ~ = כל הקו (כמו קודם) */
+const planEl = it => String(it).split('~')[0];
+function planRange(it) {
+  const p = String(it).split('~'); if (p.length !== 3) return null;
+  const f = q => q.split(',').map(Number);
+  return {el: p[0], a: f(p[1]), b: f(p[2])};
+}
+function planRangeStr(G, el, na, nb) {
+  const A = G.nodes[na], B = G.nodes[nb];
+  return `${planEl(el)}~${A.lat.toFixed(6)},${A.lon.toFixed(6)}~${B.lat.toFixed(6)},${B.lon.toFixed(6)}`;
+}
+/** לחיצה על קו בעורך התוכנית: מה נכנס לתוכנית. at = [lat, lon] של הלחיצה, el = הקו.
+ *  - לחיצה על הקו האחרון, בתוך החלק שנבחר: חיתוך בצומת הקרוב ללחיצה (אחרי הצומת: לא נוסעים).
+ *  - לחיצה על הקו האחרון מחוץ לחלק שנבחר: "החצי השני" = מאותה התחלה עד סוף הקו לכיוון הלחיצה.
+ *  - קו חדש שנכנסים אליו באמצע: מתפצל לשניים בנקודת הכניסה, ונבחר הצד שלחצו עליו.
+ *  מחזיר {els, t: add|cut|side, el} או null */
+function planTap(G, els, el, at, o) {
+  const ch = elChain(G, el); if (!ch) return null;
+  const x = G.el(el), idxOf = v => ch.nodes.indexOf(v);
+  // המקום של הלחיצה לאורך הקו: הקשת הקרובה (אינדקס בשרשרת)
+  let ti = 0, bd = Infinity;
+  ch.edges.forEach((i, j) => { const d = nearOnLine(G.edges[i].g, at[0], at[1]).d; if (d < bd) { bd = d; ti = j; } });
+  const nearNode = () => { let b = null; ch.nodes.forEach((v, j) => { const d = dist([G.nodes[v].lat, G.nodes[v].lon], at); if (!b || d < b.d) b = {v, j, d}; }); return b; };
+  // חד-כיווני = אין בגרף קשתות הפוכות (מסלול סקי תלול, רכבל). אז "הצד השני" הוא רק קדימה
+  const oneway = !(G.byEl.get(el) || []).some(i => G.edges[i].rev);
+  const sideRange = (m, mi, tapIdx) => {     // מ-m עד סוף הקו בצד של הלחיצה (חד-כיווני: רק קדימה)
+    const fwd = oneway || tapIdx >= mi;
+    const end = fwd ? ch.nodes[ch.nodes.length - 1] : ch.nodes[0];
+    return end === m ? null : planRangeStr(G, el, m, end);
+  };
+  const c = planCompile(G, els, o), lastI = els.length - 1;
+  if (els.length && planEl(els[lastI]) === el && c.legs[lastI] && c.legs[lastI].edges.length) {
+    const leg = c.legs[lastI].edges, s0 = G.edges[leg[0]].from, s1 = G.edges[leg[leg.length - 1]].to;
+    const inLeg = leg.some(i => i === ch.edges[ti] || G.edges[i].g === G.edges[ch.edges[ti]].g || (G.edges[i].el === G.edges[ch.edges[ti]].el && G.edges[i].part === G.edges[ch.edges[ti]].part));
+    const si = idxOf(s0), ei = idxOf(s1), lo = Math.min(si, ei), hi = Math.max(si, ei);
+    if (inLeg) {
+      const n = nearNode(); if (!n || n.v === s0) return null;
+      if (n.v === s1) return null;      // כבר נגמר שם
+      return {els: [...els.slice(0, lastI), planRangeStr(G, el, s0, n.v)], t: 'cut', el};
+    }
+    // לחיצה מחוץ לחלק שנבחר = "החצי השני": מהחיתוך עד סוף הקו בצד שלחצו (ולא כל הקו. תיקון 8.12.2026, נדב: "זה איפס הכל")
+    const last = ch.nodes.length - 1;
+    let a, b;
+    if (ti >= hi) { a = ch.nodes[hi]; b = ch.nodes[last]; }
+    else if (ti < lo) { a = oneway ? ch.nodes[0] : ch.nodes[lo]; b = oneway ? ch.nodes[lo] : ch.nodes[0]; }
+    else return null;
+    if (a === b) return null;
+    return {els: [...els.slice(0, lastI), planRangeStr(G, el, a, b)], t: 'side', el};
+  }
+  // קו חדש: איפה נכנסים אליו (לפי התוכנית עם הקו כולו)
+  const c2 = planCompile(G, [...els, el], o), lg = c2.legs[els.length];
+  const m = lg && lg.edges.length ? G.edges[lg.edges[0]].from : null, mi = m != null ? idxOf(m) : -1;
+  if (m != null && mi > 0 && mi < ch.nodes.length - 1 && ch.nodes[0] !== ch.nodes[ch.nodes.length - 1]) {
+    const r = sideRange(m, mi, ti >= mi ? ti + 1 : ti);
+    if (r) return {els: [...els, r], t: 'add', el};
+  }
+  return {els: [...els, el], t: 'add', el};
+}
+/** ניווט על כל הנקודות שנאספו (גם כשהמסך היה כבוי): מריץ את navUpdate נקודה אחרי נקודה.
+ *  מחזיר {st, view, events} כמו navUpdate, ו-pct = כמה מהתוכנית נרכב (0..1) */
+function planProgress(G, compiled, points, st, o) {
+  st = st || navStart(compiled); let view = null; const events = [];
+  for (const p of points) {
+    if (p.acc != null && p.acc > 40) continue;
+    const r = navUpdate(G, compiled, st, {lat: p.lat, lon: p.lon}, p.t, o);
+    st = r.st; if (r.view) view = r.view; events.push(...r.events.map(e => Object.assign({t: p.t}, e)));
+  }
+  return {st, view, events, pct: view ? view.progress : 0};
+}
+/** נקודות המסלול לשירות ברקע: [[lat, lon], ...], נקודה בערך כל stepM מטר */
+function routePoints(G, eids, stepM) {
+  stepM = stepM || 15; const out = []; let acc = Infinity;
+  for (const i of eids) for (const q of G.edges[i].g) {
+    const last = out[out.length - 1];
+    if (last) {
+      const d = dist(last, q);
+      if (d > stepM * 2) { const n = Math.floor(d / stepM); for (let k = 1; k < n; k++) out.push([+(last[0] + (q[0] - last[0]) * k / n).toFixed(6), +(last[1] + (q[1] - last[1]) * k / n).toFixed(6)]); acc = 0; }
+      else { acc += d; if (acc < stepM) continue; }
+    }
+    out.push([+q[0].toFixed(6), +q[1].toFixed(6)]); acc = 0;
+  }
+  const lastE = eids.length && G.edges[eids[eids.length - 1]].g, end = lastE && lastE[lastE.length - 1];
+  if (end && out.length && (out[out.length - 1][0] !== +end[0].toFixed(6) || out[out.length - 1][1] !== +end[1].toFixed(6))) out.push([+end[0].toFixed(6), +end[1].toFixed(6)]);
+  return out;
 }
 /** משלים חיבורים חסרים במסלול מהיר (מחזיר רשימת אלמנטים חדשה) */
 function planFill(G, els, o) {
@@ -1014,7 +1118,7 @@ function navUpdate(G, compiled, st, pos, now, o) {
   }
   const off = best.d > o.offM;
   if (off) best = Object.assign(nearOnLine(G.edges[eids[st.k]].g, pos.lat, pos.lon), {k: st.k});   // בסטייה לא מתקדמים
-  else if (best.k > st.k) for (let k = st.k; k < best.k; k++) if (!st.done.includes(eids[k])) st.done.push(eids[k]);
+  else if (best.k > st.k) for (let k = st.k; k < best.k; k++) { if (!st.done.includes(eids[k])) st.done.push(eids[k]); (st.doneK = st.doneK ? [...st.doneK] : []).includes(k) || st.doneK.push(k); }
   st.k = best.k;
   if (off) { if (st.off == null) st.off = now; else if (now - st.off >= o.offSec * SEC && !st.offAlerted) { st.offAlerted = true; events.push({type: 'off', d: best.d}); } }
   else { if (st.offAlerted) events.push({type: 'back'}); st.off = null; st.offAlerted = false; }
@@ -1771,8 +1875,16 @@ const SKI_PREFS = [
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
+  // נקודות במפה מ-OSM (בקשת נדב 8.12.2026): אוכל, שירותים ומים. מזום 14
+  {k: 'poiFood', label: '🍽️ מסעדות ובקתות', type: 'toggle', def: true},
+  {k: 'poiWc', label: '🚻 שירותים', type: 'toggle', def: true},
+  {k: 'poiWater', label: '💧 ברזיות', type: 'toggle', def: true},
   {k: 'mapStyle', label: 'סגנון המפה', type: 'choice', def: 'street', options: [['street', 'רחובות'], ['topo', 'טופוגרפית'], ['sat', 'לוויין'], ['plain', 'שטח בלבד']]},
 ];
+/** איזה סוגי נקודות להציג לפי ההגדרות */
+function poiKinds(config) {
+  return new Set([['food', 'poiFood'], ['wc', 'poiWc'], ['water', 'poiWater']].filter(([, k]) => skiPref(config, k)).map(([x]) => x));
+}
 function skiPref(config, k) { if (k === 'mapStyle') return mapStyle(config); const p = SKI_PREFS.find(x => x.k === k); return config && config[k] != null ? config[k] : p ? p.def : undefined; }
 /** רמות עדכון (סוללה). GPS: כל כמה זמן דוגמים ומאיזה מרחק. share: מינימום שניות בין שליחות לחברים (בתנועה/בעמידה).
     בעמידה ממושכת (מעל 3 דקות, למשל בצהריים) ה-GPS מאט לבד. בחיסכון: מהירות שיא פחות מדויקת, וזיהוי רכבלים איטי יותר */
@@ -1935,6 +2047,7 @@ return {
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
+  planEl, planRange, planRangeStr, planTap, routeTo, planProgress, routePoints, poiKinds,
   cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });

@@ -5,6 +5,10 @@ import android.os.Bundle;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    /** האפליקציה על המסך: הדף מתריע בעצמו, והשירות ברקע לא (כדי שלא יהיה כפול) */
+    static volatile boolean visible = false;
+    @Override public void onResume() { super.onResume(); visible = true; }
+    @Override public void onPause() { visible = false; super.onPause(); }
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(AlarmPlugin.class);

@@ -40,6 +40,9 @@ import java.util.TimeZone;
  * תדירות ה-GPS לפי רמת העדכון שנבחרה (gpsMs), ובעמידה של יותר מ-3 דקות מאטה לבד (stillGpsMs).
  * שיתוף מיקום עם הקבוצה ברקע (share): כתיבה ישירה ל-Firestore (REST), באותו מבנה כמו באפליקציה: groups/{gid}/loc/{uid} = {j, u, by}.
  * בלי share (או "ללא אינטרנט"): שום דבר לא יוצא מהטלפון.
+ * ניווט לפי תוכנית (כמו באופניים, 8.12.2026): cfg.route = נקודות המסלול [[lat,lon],...], cfg.routeName. גם כשהמסך כבוי:
+ * ההתראה מראה אחוז והמרחק שנשאר, סטייה של יותר מ-60 מ׳ במשך 20 שניות = התראה עם רטט והקראה, וגם "חזרת למסלול" ו"הגעת".
+ * כשהאפליקציה על המסך היא מתריעה בעצמה, ולכן כאן שותקים.
  */
 public class LocationService extends Service {
     static volatile boolean running = false;
@@ -51,6 +54,10 @@ public class LocationService extends Service {
     final ArrayDeque<double[]> recent = new ArrayDeque<>();   // {t, lat, lon, alt}
     Location lastSent = null; long lastSentAt = 0; String lastSt = "";
     String idToken = null; long tokenAt = 0;
+    // ניווט
+    double[][] route = null; double[] cum = null; String routeName = ""; int rk = 0; long offSince = 0, routeAt = 0, lastNotif = 0; boolean offAlerted = false, arrived = false;
+    static final int NAV_ID = 7207;
+    android.speech.tts.TextToSpeech tts; boolean ttsReady = false;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
@@ -60,6 +67,7 @@ public class LocationService extends Service {
         gpsMs = cfg.optLong("gpsMs", 2000); stillGpsMs = cfg.optLong("stillGpsMs", 10000); minM = (float) cfg.optDouble("gpsMinM", 0);
         String sh = cfg.optString("share", "");
         try { share = sh.isEmpty() ? null : new JSONObject(sh); } catch (Exception e) { share = null; }
+        loadRoute();
         startFg();
         running = true;
         if (fused == null) fused = LocationServices.getFusedLocationProviderClient(this);
@@ -67,22 +75,81 @@ public class LocationService extends Service {
         return START_STICKY;
     }
 
-    void startFg() {
-        NotificationManager nm = getSystemService(NotificationManager.class);
-        if (Build.VERSION.SDK_INT >= 26 && nm.getNotificationChannel("track") == null) {
+    void channels(NotificationManager nm) {
+        if (Build.VERSION.SDK_INT < 26) return;
+        if (nm.getNotificationChannel("track") == null) {
             NotificationChannel ch = new NotificationChannel("track", "הקלטת גלישה", NotificationManager.IMPORTANCE_LOW);
             ch.setDescription("מוצגת כל עוד ההקלטה פועלת");
             nm.createNotificationChannel(ch);
         }
+        if (nm.getNotificationChannel("nav") == null) {
+            NotificationChannel ch = new NotificationChannel("nav", "ניווט לפי תוכנית", NotificationManager.IMPORTANCE_HIGH);
+            ch.setDescription("סטייה מהמסלול והגעה, גם כשהמסך כבוי");
+            ch.enableVibration(true); ch.setVibrationPattern(new long[]{0, 300, 150, 300});
+            nm.createNotificationChannel(ch);
+        }
+    }
+    PendingIntent openApp() {
+        Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+        return PendingIntent.getActivity(this, 7202, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+    }
+
+    void startFg() {
+        NotificationManager nm = getSystemService(NotificationManager.class);
+        channels(nm);
         Intent open = new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         PendingIntent pi = PendingIntent.getActivity(this, 7202, open, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
         Notification n = new NotificationCompat.Builder(this, "track")
                 .setSmallIcon(R.drawable.ic_stat_notify).setColor(0xFF1565C0)
                 .setContentTitle(cfg.optString("title", "⛷️ מקליט גלישה"))
-                .setContentText(share != null ? "המיקום משותף עם הקבוצה" : "המיקום נשאר בטלפון")
-                .setOngoing(true).setContentIntent(pi).build();
+                .setContentText(route != null ? navText() : share != null ? "המיקום משותף עם הקבוצה" : "המיקום נשאר בטלפון")
+                .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(pi).build();
         if (Build.VERSION.SDK_INT >= 29) startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_LOCATION);
         else startForeground(NOTIF_ID, n);
+    }
+
+    void loadRoute() {
+        org.json.JSONArray a = cfg.optJSONArray("route");
+        String nm = cfg.optString("routeName", "");
+        if (a == null || a.length() < 2) { route = null; cum = null; return; }
+        if (route != null && nm.equals(routeName) && a.length() == route.length && cfg.optLong("routeAt", 0) == routeAt) return;   // אותו מסלול: לא מתחילים מחדש
+        routeAt = cfg.optLong("routeAt", 0);
+        route = new double[a.length()][]; cum = new double[a.length()];
+        for (int i = 0; i < a.length(); i++) { org.json.JSONArray q = a.optJSONArray(i); route[i] = new double[]{q.optDouble(0), q.optDouble(1)}; cum[i] = i == 0 ? 0 : cum[i - 1] + dist(route[i - 1][0], route[i - 1][1], route[i][0], route[i][1]); }
+        routeName = nm; rk = cfg.optInt("routeK", 0); offSince = 0; offAlerted = false; arrived = false;
+    }
+    /** נקודה חדשה: איפה אני על המסלול (מחפשים קדימה, ואם רחוק מכל ההמשך: בכל המסלול) */
+    void navPoint(double lat, double lon) {
+        if (route == null) return;
+        int best = -1; double bd = Double.MAX_VALUE;
+        int end = Math.min(route.length - 1, rk + 80);
+        for (int i = rk; i <= end; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < bd - 3) { bd = d; best = i; } }
+        if (bd > 60) for (int i = 0; i < route.length; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < 60 && d < bd) { bd = d; best = i; } }
+        long now = System.currentTimeMillis();
+        boolean off = bd > 60;
+        if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false); offSince = 0; offAlerted = false; }
+        else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= 20_000) { offAlerted = true; say("⚠️ סטית מהמסלול", Math.round(bd) + " מ׳ מהמסלול של " + routeName, true); } }
+        double total = cum[cum.length - 1], done = cum[rk];
+        if (!arrived && !off && total - done < 30) { arrived = true; say("🏁 הגעת", routeName, true); }
+        if (now - lastNotif > 10_000) { lastNotif = now; startFg(); }
+    }
+    String navText() {
+        double total = cum[cum.length - 1], done = cum[rk];
+        return "🧭 " + routeName + " · " + Math.round(100 * done / Math.max(1, total)) + "% · עוד " + String.format(Locale.US, "%.1f", (total - done) / 1000) + " ק״מ" + (offAlerted ? " · ⚠️ מחוץ למסלול" : "");
+    }
+    void say(String title, String text, boolean loud) {
+        if (MainActivity.visible) return;
+        NotificationManager nm = getSystemService(NotificationManager.class); channels(nm);
+        if (loud) {
+            nm.notify(NAV_ID, new NotificationCompat.Builder(this, "nav").setSmallIcon(R.drawable.ic_stat_notify).setColor(0xFF1565C0)
+                    .setContentTitle(title).setContentText(text).setVibrate(new long[]{0, 300, 150, 300})
+                    .setContentIntent(openApp()).setAutoCancel(true).build());
+        } else nm.cancel(NAV_ID);
+        String spoken = title.replaceAll("[^\\p{L}\\p{N} ]", "").trim();
+        if (spoken.isEmpty()) spoken = text;
+        final String t = spoken;
+        if (tts == null) tts = new android.speech.tts.TextToSpeech(this, st -> { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) { tts.setLanguage(new Locale("he", "IL")); tts.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n"); } });
+        else if (ttsReady) tts.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n");
     }
 
     void request(long ms) {
@@ -116,6 +183,7 @@ public class LocationService extends Service {
                 out.write((p.toString() + "\n").getBytes(StandardCharsets.UTF_8));
             }
         } catch (Exception ignored) { }
+        if (!l.hasAccuracy() || l.getAccuracy() <= 40) navPoint(l.getLatitude(), l.getLongitude());
         recent.addLast(new double[]{t, l.getLatitude(), l.getLongitude(), l.hasAltitude() ? l.getAltitude() : Double.NaN});
         while (!recent.isEmpty() && recent.peekFirst()[0] < t - 180_000) recent.pollFirst();
         // עמידה ממושכת (3 דקות בתוך 20 מ׳): GPS לאט. תזוזה: חוזרים לקצב הרגיל
@@ -215,6 +283,7 @@ public class LocationService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        if (tts != null) tts.shutdown();
         if (fused != null && cb != null) fused.removeLocationUpdates(cb);
         super.onDestroy();
     }
