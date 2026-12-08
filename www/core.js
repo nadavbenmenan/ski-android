@@ -934,12 +934,23 @@ function pointNode(G, el, p) {
   if (twin) { kill(twin.id); mk(twin, e.to, id, [...g2].reverse(), L - l1, pm, pe); mk(twin, id, e.from, [...g1].reverse(), l1, e.part, pm); }
   return id;
 }
+/** גרירת קצה של פריט בתוכנית לאורך הקו שלו (בקשת נדב 8.12.2026: "לגרור את השביל החדש לאיפה שרוצים על השביל").
+ *  a, b = הצמתים שבהם הנסיעה בפריט מתחילה ונגמרת, which = 'a' | 'b', p = [lat, lon] של האצבע. מחזיר "el~A~B" (הנקודה על הקו), או null (רכבל, או קצר מ-8 מ׳) */
+function planDragEnd(G, it, a, b, which, p) {
+  const el = planEl(it), x = G.el(el); if (!x || x.t || !x.g || x.g.length < 2) return null;
+  const r = nearOnLine(x.g, p[0], p[1]), g = x.g, j = Math.min(r.i, g.length - 2);
+  const q = [g[j][0] + (g[j + 1][0] - g[j][0]) * r.f, g[j][1] + (g[j + 1][1] - g[j][1]) * r.f];
+  const A = which === 'a' ? q : [G.nodes[a].lat, G.nodes[a].lon], B = which === 'b' ? q : [G.nodes[b].lat, G.nodes[b].lon];
+  if (dist(A, B) < 8) return null;
+  const f = v => v[0].toFixed(6) + ',' + v[1].toFixed(6);
+  return `${el}~${f(A)}~${f(B)}`;
+}
 /** לחיצה על קו בעורך התוכנית: מה נכנס לתוכנית. at = [lat, lon] של הלחיצה, el = הקו.
  *  - לחיצה על הקו האחרון, בתוך החלק שנבחר: חיתוך בצומת הקרוב ללחיצה (אחרי הצומת: לא נוסעים).
  *  - לחיצה על הקו האחרון מחוץ לחלק שנבחר: "החצי השני" = מאותה התחלה עד סוף הקו לכיוון הלחיצה.
  *  - קו חדש שנכנסים אליו באמצע: מתפצל לשניים בנקודת הכניסה, ונבחר הצד שלחצו עליו.
  *  מחזיר {els, t: add|cut|side, el} או null */
-function planTap(G, els, el, at, o) {
+function planTap(G, els, el, at, o, force) {   // force: אחרי ➕ תמיד מוסיפים פריט חדש, גם על אותו קו (בקשת נדב 8.12.2026: "זה דורס את מה שאני נמצא עליו")
   const ch = elChain(G, el); if (!ch) return null;
   const x = G.el(el), idxOf = v => ch.nodes.indexOf(v);
   // המקום של הלחיצה לאורך הקו: הקשת הקרובה (אינדקס בשרשרת)
@@ -954,7 +965,7 @@ function planTap(G, els, el, at, o) {
     return end === m ? null : planRangeStr(G, el, m, end);
   };
   const c = planCompile(G, els, o), lastI = els.length - 1;
-  if (els.length && planEl(els[lastI]) === el && c.legs[lastI] && c.legs[lastI].edges.length) {
+  if (!force && els.length && planEl(els[lastI]) === el && c.legs[lastI] && c.legs[lastI].edges.length) {
     const leg = c.legs[lastI].edges, s0 = G.edges[leg[0]].from, s1 = G.edges[leg[leg.length - 1]].to;
     const inLeg = leg.some(i => i === ch.edges[ti] || G.edges[i].g === G.edges[ch.edges[ti]].g || (G.edges[i].el === G.edges[ch.edges[ti]].el && G.edges[i].part === G.edges[ch.edges[ti]].part));
     const si = idxOf(s0), ei = idxOf(s1), lo = Math.min(si, ei), hi = Math.max(si, ei);
@@ -2077,7 +2088,7 @@ return {
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
-  planEl, planRange, planRangeStr, pointNode, planTap, routeTo, planProgress, routePoints, poiKinds,
+  planEl, planRange, planRangeStr, pointNode, planDragEnd, planTap, routeTo, planProgress, routePoints, poiKinds,
   cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });

@@ -461,7 +461,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 15;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 16;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -2946,13 +2946,26 @@ function planSheet(id){
 /* --- עורך התוכנית: לחיצה על מסלולים ורכבלים במפה, לפי הסדר --- */
 const EV = mkView($('ed-cv'));
 let PE = null;
-gestures(EV, {draw: () => edDraw(true), tap: (x, y) => {
+// גרירת הקצוות של הפריט שנבחר לאורך הקו (בקשת נדב 8.12.2026)
+const peDragIt = (x, y) => { const d = PE.drag; return ל.planDragEnd(G, PE.els[d.i], d.a, d.b, d.which, toLL(EV, x, y)); };
+gestures(EV, {draw: () => edDraw(true),
+  grab: (x, y) => { const E = PE?.ends; if(!E) return false;
+    for(const w of ['b', 'a']){ const q = toScr(EV, PJ(...E['p' + w])); if(Math.hypot(q[0] - x, q[1] - y) < 30){ PE.drag = {i: PE.sel, a: E.a, b: E.b, which: w, p: E['p' + w]}; navigator.vibrate?.(15); return true; } }
+    return false; },
+  drag: (x, y) => { if(!PE?.drag) return; const it = peDragIt(x, y); if(it){ const r = ל.planRange(it); PE.drag.p = PE.drag.which === 'a' ? r.a : r.b; PE.drag.it = it; } },
+  drop: () => { const d = PE?.drag; if(!d) return; PE.drag = null;
+    if(!d.it) return edDraw(true);
+    const els = [...PE.els]; els[d.i] = d.it; const c = ל.planCompile(G, els, ropts());
+    if(!c.legs[d.i]?.edges.length){ toast('אי אפשר ' + לגלוש + ' שם בכיוון הזה'); return edDraw(true); }
+    peDo('drag', ל.planEl(d.it), els, d.i); navigator.vibrate?.(15); },
+  tap: (x, y) => {
   const h = hitTest(EV, x, y, {});
   if(!h || h.kind !== 'el') return;
   // כמו באופניים (בקשת נדב 8.12.2026): לחיצה על האחרון חותכת, מחוץ לחלק שנבחר בוחרת את החצי השני, ומסלול שנכנסים אליו באמצע מתפצל.
   // PE.at = המקום שמוסיפים בו (null = בסוף). הלחיצה עובדת על מה שלפניו, ומה שאחריו נשאר
   const at = PE.at ?? PE.els.length, head = PE.els.slice(0, at), tail = PE.els.slice(at);
-  const r = ל.planTap(G, head, h.id, toLL(EV, x, y), ropts()); if(!r) return;
+  const force = PE.force; PE.force = false;
+  const r = ל.planTap(G, head, h.id, toLL(EV, x, y), ropts(), force); if(!r) return;
   if(tail.length) PE.at = r.els.length;
   peDo(r.t, r.el, [...r.els, ...tail], r.els.length - 1); navigator.vibrate?.(15);
 }});
@@ -2963,7 +2976,7 @@ function peBack(j){
   PE.hist = PE.hist.slice(0, j); PE.els = j ? [...PE.hist[j - 1].els] : []; PE.sel = PE.els.length - 1; if(PE.at != null && PE.at > PE.els.length) PE.at = null; peRender();
   if(old.hist.length - j > 1) toast(`בוטלו ${old.hist.length - j} פעולות`, {undo: () => { PE.hist = old.hist; PE.els = old.els; PE.sel = PE.els.length - 1; peRender(); }});
 }
-const PE_IC = {add: '➕', cut: '✂️', side: '↔️', loop: '🔄', clear: '🧹', move: '↕️', del: '🗑'}, PE_HE = {add: '', cut: 'חיתוך: ', side: 'החצי השני: ', loop: 'סיבוב אוטומטי', clear: 'ניקוי', move: 'הזזה: ', del: 'הסרה: '};
+const PE_IC = {add: '➕', cut: '✂️', side: '↔️', loop: '🔄', clear: '🧹', move: '↕️', del: '🗑', drag: '↔️'}, PE_HE = {drag: 'הזזת קצה: ', add: '', cut: 'חיתוך: ', side: 'החצי השני: ', loop: 'סיבוב אוטומטי', clear: 'ניקוי', move: 'הזזה: ', del: 'הסרה: '};
 /* צבעים בעורך: מה שהשתנה בפעולה האחרונה, ומה שחדש מאז שנפתחה העריכה (לפני שמירה) */
 const PE_NOW = '#E91E63', PE_NEW = '#F57C00';
 /** אילו שלבים חדשים (לא היו בתוכנית השמורה) ואיזה שלב השתנה בפעולה האחרונה */
@@ -2980,7 +2993,14 @@ function edDraw(now){
   // מסלול שנכנסים אליו באמצע (16 ← 10) או יוצאים ממנו באמצע: מסמנים רק את החלק שבתוכנית (בקשת נדב 6.12.2026)
   const mk = PE.mk || peMarks(), legE = i => c.legs[i] ? [...(c.legs[i].link || []), ...c.legs[i].edges] : [];
   const over = [{edges: PE.els.flatMap((_, i) => mk.isNew[i] && !mk.now.has(i) ? legE(i) : []), col: PE_NEW}, {edges: [...mk.now].flatMap(legE), col: PE_NOW}];
-  const f = () => drawMap(EV, {route: c.edges, sel: PE.els[PE.sel] && ל.planEl(PE.els[PE.sel]), selEdges: c.legs[PE.sel]?.edges, markEdges: c.legs.flatMap(l => l.edges), over});
+  const lg = c.legs[PE.sel], lx = lg && G.el(lg.el);
+  PE.ends = lg && lg.edges.length && lx && !lx.t ? (() => { const a = G.edges[lg.edges[0]].from, b = G.edges[lg.edges[lg.edges.length - 1]].to; return {a, b, pa: [G.nodes[a].lat, G.nodes[a].lon], pb: [G.nodes[b].lat, G.nodes[b].lon]}; })() : null;
+  const f = () => { drawMap(EV, {route: c.edges, sel: PE.els[PE.sel] && ל.planEl(PE.els[PE.sel]), selEdges: c.legs[PE.sel]?.edges, markEdges: c.legs.flatMap(l => l.edges), over});
+    // עיגולים לגרירה בשני הקצוות של הפריט שנבחר
+    if(PE.ends){ const cx = EV.ctx;
+      for(const w of ['a', 'b']){ const pp = PE.drag && PE.drag.which === w ? PE.drag.p : PE.ends['p' + w], q = toScr(EV, PJ(...pp));
+        cx.beginPath(); cx.arc(q[0], q[1], 12, 0, 7); cx.fillStyle = '#fff'; cx.fill(); cx.lineWidth = 4; cx.strokeStyle = PE_NOW; cx.stroke();
+        cx.beginPath(); cx.arc(q[0], q[1], 4, 0, 7); cx.fillStyle = PE_NOW; cx.fill(); } } };
   if(now === true) f(); else requestDraw(EV, {draw: f});
 }
 function openPlanEditor(id){
@@ -3043,7 +3063,7 @@ $('pe-list').onclick = e => {
   const [k, si] = b.dataset.pe.split(':'), i = +si;
   if(k === 'sug'){ const sg = ל.planSuggest(G, PE.els, i, ropts()); if(sg){ const els = [...PE.els]; els.splice(i, 0, ...sg.els); if(PE.at != null && PE.at > i) PE.at += sg.els.length; peDo('add', sg.els[0], els, i + sg.els.length - 1); toast(`✓ נוספו ${sg.els.length}: ${sg.names.join(' ← ')}`, {ms: 5000}); } return; }
   if(k === 'atend'){ PE.at = null; return peRender(); }
-  if(k === 'ins'){ PE.at = i + 1 < PE.els.length ? i + 1 : null; PE.sel = i; if(PE.at == null) toast('מוסיפים בסוף: לוחצים על מסלול או רכבל במפה'); return peRender(); }
+  if(k === 'ins'){ PE.at = i + 1 < PE.els.length ? i + 1 : null; PE.sel = i; PE.force = true; toast(`➕ לוחצים על מסלול או רכבל במפה: נכנס אחרי "${esc(ל.elName(G.el(PE.els[i])))}". אחר כך גוררים את העיגולים לאורך הקו`, {ms: 4500}); return peRender(); }
   if(k === 'del'){ const els = PE.els.filter((_, j) => j !== i); const el = ל.planEl(PE.els[i]); if(PE.at != null && PE.at > i) PE.at--; peDo('del', el, els, Math.max(0, i - 1)); }
 };
 // גרירה של שלב למעלה/למטה (☰)
