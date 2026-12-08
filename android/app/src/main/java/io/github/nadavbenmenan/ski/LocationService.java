@@ -57,13 +57,14 @@ public class LocationService extends Service {
     // ניווט
     double[][] route = null; double[] cum = null; String routeName = ""; int rk = 0; long offSince = 0, routeAt = 0, lastNotif = 0; boolean offAlerted = false, arrived = false;
     static final int NAV_ID = 7207;
-    android.speech.tts.TextToSpeech tts; boolean ttsReady = false;
+    android.speech.tts.TextToSpeech tts; boolean ttsReady = false, voice = true;
 
     @Override public IBinder onBind(Intent i) { return null; }
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try { if (intent != null && intent.getStringExtra("cfg") != null) cfg = new JSONObject(intent.getStringExtra("cfg")); } catch (Exception ignored) { }
+        voice = cfg.optBoolean("voice", true);   // קול כבוי בהגדרות (8.12.2026)
         gpsMs = cfg.optLong("gpsMs", 2000); stillGpsMs = cfg.optLong("stillGpsMs", 10000); minM = (float) cfg.optDouble("gpsMinM", 0);
         String sh = cfg.optString("share", "");
         try { share = sh.isEmpty() ? null : new JSONObject(sh); } catch (Exception e) { share = null; }
@@ -127,17 +128,17 @@ public class LocationService extends Service {
         if (bd > 60) for (int i = 0; i < route.length; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < 60 && d < bd) { bd = d; best = i; } }
         long now = System.currentTimeMillis();
         boolean off = bd > 60;
-        if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false); offSince = 0; offAlerted = false; }
-        else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= 20_000) { offAlerted = true; say("⚠️ סטית מהמסלול", Math.round(bd) + " מ׳ מהמסלול של " + routeName, true); } }
+        if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false, "חזרה"); offSince = 0; offAlerted = false; }
+        else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= 20_000) { offAlerted = true; say("⚠️ סטית מהמסלול", Math.round(bd) + " מ׳ מהמסלול של " + routeName, true, "סטייה"); } }
         double total = cum[cum.length - 1], done = cum[rk];
-        if (!arrived && !off && total - done < 30) { arrived = true; say("🏁 הגעת", routeName, true); }
+        if (!arrived && !off && total - done < 30) { arrived = true; say("🏁 הגעת", routeName, true, "הגעת"); }
         if (now - lastNotif > 10_000) { lastNotif = now; startFg(); }
     }
     String navText() {
         double total = cum[cum.length - 1], done = cum[rk];
         return "🧭 " + routeName + " · " + Math.round(100 * done / Math.max(1, total)) + "% · עוד " + String.format(Locale.US, "%.1f", (total - done) / 1000) + " ק״מ" + (offAlerted ? " · ⚠️ מחוץ למסלול" : "");
     }
-    void say(String title, String text, boolean loud) {
+    void say(String title, String text, boolean loud, String w) {
         if (MainActivity.visible) return;
         NotificationManager nm = getSystemService(NotificationManager.class); channels(nm);
         if (loud) {
@@ -145,11 +146,9 @@ public class LocationService extends Service {
                     .setContentTitle(title).setContentText(text).setVibrate(new long[]{0, 300, 150, 300})
                     .setContentIntent(openApp()).setAutoCancel(true).build());
         } else nm.cancel(NAV_ID);
-        String spoken = title.replaceAll("[^\\p{L}\\p{N} ]", "").trim();
-        if (spoken.isEmpty()) spoken = text;
-        final String t = spoken;
-        if (tts == null) tts = new android.speech.tts.TextToSpeech(this, st -> { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) { tts.setLanguage(new Locale("he", "IL")); tts.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n"); } });
-        else if (ttsReady) tts.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n");
+        if (!voice) return;   // מילה אחת (בקשת נדב 8.12.2026)
+        if (tts == null) tts = new android.speech.tts.TextToSpeech(this, st -> { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) { tts.setLanguage(new Locale("he", "IL")); tts.speak(w, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n"); } });
+        else if (ttsReady) tts.speak(w, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n");
     }
 
     void request(long ms) {

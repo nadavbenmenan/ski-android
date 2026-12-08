@@ -903,6 +903,17 @@ function planRangeStr(G, el, na, nb) {
   const A = G.nodes[na], B = G.nodes[nb];
   return `${planEl(el)}~${A.lat.toFixed(6)},${A.lon.toFixed(6)}~${B.lat.toFixed(6)},${B.lon.toFixed(6)}`;
 }
+/* --- עריכה של רכיבה / יום (בקשת נדב 8.12.2026: "שיהיה אפשר לערוך/למחוק רכיבות") --- */
+/** "HH:MM" באותו יום של ref (לפי אזור הזמן) → ms. לא תקין: null */
+function clockToMs(ref, hhmm, tz) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(String(hhmm || '').trim()); if (!m || +m[1] > 23 || +m[2] > 59) return null;
+  const d = new Date(ref + tzOffset(ref, tz)), cur = ((d.getUTCHours() * 60 + d.getUTCMinutes()) * 60 + d.getUTCSeconds()) * 1000 + d.getUTCMilliseconds();
+  return ref - cur + (+m[1] * 60 + +m[2]) * 60000;
+}
+/** הנקודות בין t0 ל-t1, בלי מה שבתוך השהייה */
+function trimPoints(pts, t0, t1, pauses) { return (pts || []).filter(p => p.t >= t0 && p.t <= t1 && !(pauses || []).some(([a, b]) => p.t > a && p.t < b)); }
+/** יום אחרי עריכה: cut = {t0, t1, del}. נמחק: [] */
+function dayTrim(pts, cut) { if (!cut) return pts; if (cut.del) return []; return trimPoints(pts, cut.t0 ?? -Infinity, cut.t1 ?? Infinity); }
 /** צומת בנקודה מדויקת על קו (בקשת נדב 8.12.2026: חותכים במקום שלוחצים, ולא בצומת הקרוב, שברחוב יכול להיות רחוק).
  *  צומת קיים עד 6 מ׳: הוא. אחרת מפצלים את הקשת (ואת ההפוכה שלה) לשתיים, באותו אורך ובאותה גאומטריה. רכבל: רק בתחנות. משנה את G */
 function pointNode(G, el, p) {
@@ -1914,6 +1925,8 @@ const SKI_PREFS = [
   {k: 'shareLoc', label: 'שיתוף מיקום עם הקבוצה', type: 'toggle', def: false},
   {k: 'shareBattery', label: 'שיתוף סוללה עם הקבוצה', type: 'toggle', def: false},
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
+  // קול (בקשת נדב 8.12.2026): אפשר לכבות הכול, ומה שנאמר הוא מילה אחת
+  {k: 'voice', label: '🔊 קול (מילה אחת: ניווט, סטייה, חזרה, הגעת, שיא)', type: 'toggle', def: true},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
   // נקודות במפה מ-OSM (בקשת נדב 8.12.2026): אוכל, שירותים ומים. מזום 14
@@ -2088,7 +2101,7 @@ return {
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
-  planEl, planRange, planRangeStr, pointNode, planDragEnd, planTap, routeTo, planProgress, routePoints, poiKinds,
+  planEl, planRange, planRangeStr, pointNode, planDragEnd, clockToMs, trimPoints, dayTrim, planTap, routeTo, planProgress, routePoints, poiKinds,
   cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });

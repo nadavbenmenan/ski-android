@@ -452,6 +452,10 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <button class="btn" type="button" id="prof-new">📷 תמונה חדשה</button><button class="btn" type="button" id="prof-crop">✏️ עריכה וגזירה</button><button class="btn del" type="button" id="prof-del">🗑 הסרת התמונה</button></div></div>
   <div class="field"><label for="prof-name">השם שלי (מה שחברי הקבוצה רואים)</label><input id="prof-name" autocomplete="off" maxlength="40"></div>
   <div class="btns"><button class="btn" type="button" id="prof-cancel">סגירה</button><button class="btn primary" type="button" id="prof-ok">✓ שמירה</button></div></div></dialog>
+<dialog id="dlg-trim" aria-label="עריכה"><div class="dlg"><h2 id="tr-h">✏️ עריכת היום</h2>
+  <div class="field"><label>שעות הגלישה</label><div style="display:flex;gap:10px;align-items:center"><label style="flex:1">התחלה <input id="tr-t0" type="time" style="width:100%"></label><label style="flex:1">סיום <input id="tr-t1" type="time" style="width:100%"></label></div></div>
+  <div class="note" id="tr-note"></div>
+  <div class="btns"><button class="btn" type="button" id="tr-cancel">ביטול</button><button class="btn primary" type="button" id="tr-ok">✓ שמירה</button></div></div></dialog>
 <dialog id="dlg-photo" class="full" aria-label="תצוגה"><div class="dlg-head"><button class="btn" type="button" id="ph-close">סגירה</button><h2 id="ph-title"></h2><button class="btn" type="button" id="ph-share">📤</button></div>
   <img id="ph-img" alt="" style="width:100%;height:auto;display:block"></dialog>
 <dialog id="dlg-timer" aria-label="טיימר"><div class="dlg" style="text-align:center">
@@ -461,7 +465,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 16;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 17;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1554,8 +1558,9 @@ async function nativeInit(){
 }
 function afterChangeNative(){ if(NATIVE) nativeSchedule(); }
 /** הקראה בעברית: בטלפון TTS של אנדרואיד, בדפדפן speechSynthesis */
+/** קול (בקשת נדב 8.12.2026): כבוי בהגדרות = שקט לגמרי. מה שנאמר: מילה אחת */
 function speak(text){
-  if(!text) return;
+  if(!text || !pref('voice')) return;
   if(NATIVE){ NPhone.speak({text}).catch(() => {}); return; }
   try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
@@ -2459,7 +2464,7 @@ function navStartR(r, name, planId){
   const old = NAV;
   NAV = {compiled: r, st: ל.navStart(r), name, planId: planId || null, view: null, t0: Date.now(), lastT: Date.now(), own: !!(old && old.own)};
   popClose(); fitRoute(r.edges); navTick(); renderMap(); mapDraw();
-  speak('מתחילים ניווט ל' + name);
+  speak('ניווט');
   if(planId) navPlanBg();
   else { store(NAV_KEY, null); if(old && old.planId) trackPush(); }
 }
@@ -2513,8 +2518,8 @@ function navTick(){
   }
   NAV.st = r.st; NAV.view = r.view;
   for(const ev of r.events){
-    if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטית מהמסלול'); notifyNow('⚠️ סטייה מהמסלול', `${Math.round(ev.d)} מ׳ מהמסלול של ${NAV.name}`, 'ski'); }
-    if(ev.type === 'back') speak('חזרת למסלול');
+    if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטייה'); notifyNow('⚠️ סטייה מהמסלול', `${Math.round(ev.d)} מ׳ מהמסלול של ${NAV.name}`, 'ski'); }
+    if(ev.type === 'back') speak('חזרה');
     if(ev.type === 'arrived'){ speak('הגעת'); toast('🏁 הגעת: ' + NAV.name, {ms: 5000}); }
   }
 }
@@ -2548,7 +2553,7 @@ function retCheck(){
   const k = PFX + 'חזרה-' + today(); const was = store(k);
   if(was === ra.level || (was === 'now' && ra.level === 'soon') || (was === 'late')) return;
   store(k, ra.level); navigator.vibrate?.([400, 200, 400]);
-  notifyNow('⏰ זמן לחזור', ra.text, 'ski'); speak(ra.text);
+  notifyNow('⏰ זמן לחזור', ra.text, 'ski'); speak('לחזור');
 }
 
 /* =====================================================================
@@ -2605,7 +2610,7 @@ async function recStart(manual){
 /** מה שהשירות ברקע מקבל. בניווט לפי תוכנית: גם נקודות המסלול, כדי שימשיך לעקוב כשהמסך כבוי (8.12.2026) */
 function trackCfg(){
   const pp = ל.powerPlan(D.config, groupSize(), 0), sh = shareCfg();
-  const c = {gpsMs: pp.gpsMs, stillGpsMs: (ל.POWER[pp.profile] || ל.POWER.normal).stillGpsMs, gpsMinM: pp.gpsMinM, title: '⛷️ ' + APP_NAME + ' מקליט', share: sh ? JSON.stringify(sh) : ''};
+  const c = {gpsMs: pp.gpsMs, stillGpsMs: (ל.POWER[pp.profile] || ל.POWER.normal).stillGpsMs, gpsMinM: pp.gpsMinM, title: '⛷️ ' + APP_NAME + ' מקליט', share: sh ? JSON.stringify(sh) : '', voice: !!pref('voice')};
   if(NAV && NAV.planId) Object.assign(c, {title: '🧭 ' + APP_NAME + ' · ניווט', route: ל.routePoints(G, NAV.compiled.edges, 15), routeName: NAV.name, routeAt: NAV.at || NAV.t0, routeK: 0});
   return c;
 }
@@ -2709,8 +2714,13 @@ async function dayPoints(d){
   if(NATIVE){ try{ const r = await NPhone.trackRead({day: d, from: 0}); return JSON.parse(r.points || '[]'); }catch(e){ return []; } }
   return unpackDay(d);
 }
+/* עריכת יום (בקשת נדב 8.12.2026, כמו "עריכה/מחיקה של רכיבה" באופניים): שעות הגלישה (למשל בלי הנסיעה) או מחיקה. הנקודות עצמן נשארות בטלפון */
+const DAYCUT_KEY = PFX + 'ימים-עריכה', dayCut = d => storeJson(DAYCUT_KEY, {})[d] || null;
+function dayCutSet(d, cut){ const all = storeJson(DAYCUT_KEY, {}); if(cut) all[d] = cut; else delete all[d]; store(DAYCUT_KEY, JSON.stringify(all)); delete ANA[d]; }
 async function analyze(d){
-  const pts = await dayPoints(d);
+  const cut = dayCut(d);
+  if(cut?.del){ if(SUM[d]){ delete SUM[d]; store(SUM_KEY, JSON.stringify(SUM)); } if(pref('shareStats') && clActive() && CL.user) grpPut('stats', {id: CL.user.uid + '@' + d, uid: CL.user.uid, day: d, deleted: true}); return ANA[d] = {n: -1, a: {points: [], segs: [], stats: {total: 0}}, C: []}; }
+  const pts = ל.dayTrim(await dayPoints(d), cut);
   if(ANA[d] && ANA[d].n === pts.length && !ANA[d].dirty) return ANA[d];
   const a = ל.analyzeDay(pts, G, (storeJson(FIX_KEY, {}))[d]);
   const C = a.points.length > 1 ? ל.classifyPoints(a.points, G) : [];
@@ -2721,7 +2731,7 @@ async function analyze(d){
     store(SUM_KEY, JSON.stringify(SUM));
     shareDayStats(d);
     if(d === today()) recordCheck();
-  }
+  } else if(cut && SUM[d]){ delete SUM[d]; store(SUM_KEY, JSON.stringify(SUM)); }
   return ANA[d];
 }
 const dayStatsFor = d => SUM[d]?.stats || null;
@@ -2735,7 +2745,7 @@ function recordCheck(){
     said.add(r.t0); ch = true;
     const nr = ל.newRecord(runs.filter(x => x.t0 < r.t0), r);
     if(nr && nr.by >= 1){ const t = `🏆 שיא אישי ב${ל.nameHe(G.el(r.el)?.n) || nr.name}: ${mmss(nr.sec * 1000)} (מהר יותר ב-${Math.round(nr.by)} שנ׳)`;
-      toast(t, {ms: 6000}); speak('שיא אישי! מהר יותר ב' + Math.round(nr.by) + ' שניות'); }
+      toast(t, {ms: 6000}); speak('שיא'); }
   }
   if(ch) store(PFX + 'שיאים-הוכרזו', JSON.stringify([...said].slice(-500)));
 }
@@ -2784,6 +2794,26 @@ function renderPerf(){
   else box.innerHTML = histHtml();
   if(perfTab === 'stats' && stDay && stDay !== 'all' && SUM[stDay] && !ANA[stDay]) analyze(stDay).then(() => { if(screen === 'perf' && perfTab === 'stats') renderPerf(); });
 }
+/** עריכת שעות הגלישה של יום */
+let TRIM = null;
+async function dayEdit(d){
+  const raw = await dayPoints(d); if(!raw.length) return toast('אין נקודות ליום הזה', {err: true});
+  const T0 = raw[0].t, T1 = raw[raw.length - 1].t, cut = dayCut(d) || {};
+  $('tr-t0').value = clockAt(cut.t0 ?? T0); $('tr-t1').value = clockAt(cut.t1 ?? T1);
+  $('tr-note').textContent = `ההקלטה של היום: ${clockAt(T0)}–${clockAt(T1)}. מה שמחוץ לשעות לא נספר (למשל הנסיעה). אפשר גם להחזיר.`;
+  TRIM = async () => {
+    const a0 = ל.clockToMs(T0, $('tr-t0').value, ל.TZ_IT), b0 = ל.clockToMs(T0, $('tr-t1').value, ל.TZ_IT);
+    if(a0 == null || b0 == null) return toast('שעה לא תקינה', {err: true});
+    const t0 = $('tr-t0').value === clockAt(T0) ? T0 : a0, t1 = $('tr-t1').value === clockAt(T1) ? T1 : b0 + 59e3;
+    if(t1 - t0 < 60e3) return toast('צריך לפחות דקה בין ההתחלה לסיום', {err: true});
+    const before = dayCut(d), full = t0 <= T0 && t1 >= T1;
+    dayCutSet(d, full ? null : {t0, t1}); $('dlg-trim').close(); await analyze(d); renderPerf();
+    toast(full ? '✓ כל היום נספר' : '✓ נשמר', {undo: async () => { dayCutSet(d, before); await analyze(d); renderPerf(); }});
+  };
+  $('dlg-trim').showModal();
+}
+$('tr-ok').onclick = () => TRIM && TRIM();
+$('tr-cancel').onclick = () => $('dlg-trim').close();
 const dataDays = () => Object.keys(SUM).filter(d => SUM[d]?.stats?.total > 0).sort();
 const tileH = (ic, k, v, cls, attr) => `<div class="tile${cls ? ' ' + cls : ''}" ${attr || ''}><div class="k">${ic} ${esc(k)}</div><div class="v">${v}</div></div>`;
 const KIND_IC = {ski: '⛷️', lift: '🚡', queue: '⏳', walk: '🚶', rest: '☕'}, KIND_COL = {ski: '#1565C0', lift: '#27C4F2', queue: '#E8A317', walk: '#2E9E5B', rest: '#9AA7B8'};
@@ -2793,6 +2823,7 @@ function statsHtml(){
   if(!stDay || (stDay !== 'all' && !SUM[stDay])) stDay = days.includes(today()) ? today() : days[days.length - 1];
   const st = stDay === 'all' ? ל.sumStats(days.map(d => SUM[d].stats)) : SUM[stDay].stats;
   let h = `<div class="chips" data-stday="1">${days.map(d => `<button type="button" data-d="${d}" class="${d === stDay ? 'on' : ''}">${esc(dayLetter(d))}</button>`).join('')}${days.length > 1 ? `<button type="button" data-d="all" class="${stDay === 'all' ? 'on' : ''}">כל הטיול</button>` : ''}</div>`;
+  if(stDay !== 'all') h += `<div class="btns" style="justify-content:flex-start;margin:0 0 8px"><button type="button" class="btn" data-dayedit="${stDay}">✏️ עריכת היום</button><button type="button" class="btn del" data-daydel="${stDay}">🗑 מחיקת היום</button>${dayCut(stDay) ? `<span class="note" style="align-self:center">נערך: ${esc(clockAt(dayCut(stDay).t0))}–${esc(clockAt(dayCut(stDay).t1))}</span>` : ''}</div>`;
   h += `<div class="tiles">${tileH('⛷️', 'זמן גלישה', hm(st.time.ski))}${tileH('🚡', 'זמן רכבלים', hm(st.time.lift))}${tileH('⏱', 'זמן כולל', hm(st.total))}
     ${tileH('📏', 'מרחק גלישה', bdi(km(st.dist.ski)) + ' <small>ק״מ</small>')}${tileH('〽️', 'מהירות ממוצעת', bdi(st.speed.avg.toFixed(1)) + ' <small>קמ״ש</small>')}
     ${tileH('🏎️', 'מהירות שיא', bdi(st.speed.max.kmh.toFixed(1)) + ' <small>קמ״ש</small>', 'click', 'data-maxpt="1" role="button" aria-label="מהירות השיא במפה"')}</div>`;
@@ -2847,6 +2878,11 @@ $('perf-body').addEventListener('click', async e => {
     if(m && m.lat != null){ replay = null; mapPoint = {lat: m.lat, lon: m.lon}; show('map'); centerOn(MV, m.lat, m.lon, 15.5); popOpen('point'); toast(`🏎️ ${m.kmh.toFixed(1)} קמ״ש · ${clockAt(m.t)}`, {ms: 5000}); mapDraw(); } return; }
   const sv = t.closest('svg[data-speed]'); if(sv){ const [t0, t1] = sv.dataset.speed.split(',').map(Number), r = sv.getBoundingClientRect();
     const f = Math.max(0, Math.min(1, ((e.clientX - r.left) / r.width * 320 - 30) / (320 - 36))); return replayDay(stDay, t0 + f * (t1 - t0)); }
+  const de = t.closest('[data-dayedit]'); if(de) return dayEdit(de.dataset.dayedit);
+  const dd = t.closest('[data-daydel]'); if(dd){ const d = dd.dataset.daydel, before = dayCut(d), sum = SUM[d];
+    if(!(await sure('למחוק את נתוני הגלישה של ' + dayLetter(d) + '?', '🗑 מחיקה', {no: 'ביטול', note: 'היום לא ייספר בסטטיסטיקה ובשיאים. אפשר לבטל מיד אחרי'}))) return;
+    dayCutSet(d, {del: true}); await analyze(d); stDay = null; renderPerf();
+    toast('🗑 היום נמחק', {undo: async () => { dayCutSet(d, before); if(sum){ SUM[d] = sum; store(SUM_KEY, JSON.stringify(SUM)); } await analyze(d); stDay = d; renderPerf(); }}); return; }
   const rn = t.closest('[data-run]'); if(rn) return replayDay(stDay === 'all' ? ל.localParts(+rn.dataset.run, ל.TZ_IT).date : stDay, +rn.dataset.run, true);
   // תכנון
   if(t.closest('[data-backsched]')){ pdFromSched = false; scDay = pdDay; show('sched'); return; }
@@ -3301,7 +3337,7 @@ function wmLoop(){
       if(ev.type === 'beep' && pref('warmBeep')){ beepBurst(1, true); navigator.vibrate?.(150); }
       if(ev.type === 'say' && pref('warmVoice')) speak(ev.text);
       if(ev.type === 'soon' && pref('warmVoice')) speak(ev.text);
-      if(ev.type === 'done'){ speak('סיימנו את החימום. גלישה מהנה!'); toast('🎉 החימום הסתיים', {ms: 4000}); clearInterval(wmT); if(NATIVE) NPhone.keepAwake({on: false}).catch(() => {}); }
+      if(ev.type === 'done'){ speak('סיום'); toast('🎉 החימום הסתיים', {ms: 4000}); clearInterval(wmT); if(NATIVE) NPhone.keepAwake({on: false}).catch(() => {}); }
     }
     if(r.events.length) wmSave();
     if(screen === 'warm' && !document.hidden) renderWarm();
@@ -3354,7 +3390,7 @@ var pfPage = null;
 const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר כשמחזיקים פעילות, קובץ או תוכנית', true],
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
-const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
+const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'voice', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
   liftClose: 'מתי הרכבלים נסגרים. לפיה מחושבת התראת החזרה', returnAlerts: 'התראה כשצריך להתחיל לחזור לרכבל 83 (לפי המיקום וסיום הגלישה בלו״ז)',
   offRoute: 'רטט והקראה כשסוטים מתוכנית או ממסלול ניווט', track: 'בימי הטיול ההקלטה מתחילה לבד בפתיחה (06:00–19:00). עצירה ידנית תקפה עד מחר',
@@ -3448,7 +3484,7 @@ $('pf-phone').onclick = async e => {
   if(k === 'notif') try{ await NLN.requestPermissions(); toast('✓'); }catch(e){}
   if(k === 'settings') NAlarm.openSettings().catch(() => {});
   if(k === 'test') notifyNow('⛷️ בדיקה', 'ככה נראית התראה', 'ski');
-  if(k === 'say') speak('שלום, זו בדיקת הקראה. גלישה מהנה!');
+  if(k === 'say'){ if(!pref('voice')) toast('הקול כבוי (הגדרות ← סקי)'); speak('בדיקה'); }
 };
 $('pf-data').onclick = e => {
   const b = e.target.closest('[data-dt]'); if(!b) return;
@@ -3490,6 +3526,7 @@ async function setPref(k, v, el){
   if(k === 'shareStats' && v) Object.keys(SUM).forEach(shareDayStats);
   if(k === 'shareLoc' && !v && clActive() && CL.user) grpPut('loc', {id: CL.user.uid, uid: CL.user.uid, deleted: true});
   if(k === 'mapStyle' || k.startsWith('poi')) mapDraw();
+  if(k === 'voice') trackPush();
   planCache.clear(); renderPrefs();
 }
 $('scr-prefs').addEventListener('change', e => {
