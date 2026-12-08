@@ -337,8 +337,9 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 .ico-stop{display:inline-block;width:18px;height:18px;border-radius:3px;background:#fff}
 .ico-arrow{display:inline-block;width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
 .map-north{position:absolute;left:10px;top:150px;z-index:4;width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;padding:0}
-.nav-pause{position:absolute;inset:0;z-index:6}.nav-pause .dim{position:absolute;inset:0;background:#0006}
-.nav-pause .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card,#fff);color:var(--ink,#13233B);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px #0004;padding:18px 16px 20px;text-align:center}
+.nav-pause{position:absolute;left:0;right:0;bottom:0;z-index:6}   /* בהשהיה המפה פתוחה: אפשר לגרור, להגדיל וללחוץ על מסלולים (8.12.2026) */
+#map-wrap.nav.paused .map-ctl{bottom:236px}
+.nav-pause .sheet{position:relative;background:var(--card,#fff);color:var(--ink,#13233B);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px #0004;padding:14px 14px 14px;text-align:center}
 [data-theme=dark] .nav-pause .sheet{background:#14202f;color:#eef}
 .nav-pause h3{margin:0 0 4px;font-size:20px}.nav-pause p{margin:0 0 12px;opacity:.7;font-size:14px}
 .nav-pause button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:14px;padding:15px;font:700 18px Rubik,sans-serif;margin-top:10px;color:#fff}
@@ -376,7 +377,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <div id="nav-card" class="nav-card" hidden></div>
     <button type="button" id="map-north" class="map-north" hidden aria-label="צפון למעלה"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 10h-10z" fill="#E53935"/><path d="M12 22l-5-10h10z" fill="#90A4AE"/></svg></button>
     <div id="nav-bot" class="nav-bot" hidden></div>
-    <div id="nav-pause" class="nav-pause" hidden><div class="dim" data-navgo="1"></div><div class="sheet"><h3>הניווט מושהה</h3><p>התוכנית נשמרת. אפשר להמשיך מאותו מקום</p>
+    <div id="nav-pause" class="nav-pause" hidden><div class="sheet"><h3>הניווט מושהה</h3><p>התוכנית נשמרת. אפשר להמשיך מאותו מקום</p>
       <button type="button" class="nb-go" data-navgo="1"><span class="ico-arrow"></span>המשך ניווט</button><button type="button" class="nb-end" data-navend="1"><span class="ico-stop"></span>סיום הניווט</button></div></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
@@ -505,7 +506,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 19;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 20;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -2648,8 +2649,8 @@ function navIcon(m, small){
 function renderNav(){
   const w = $('map-wrap'), on = !!NAV; w.classList.toggle('nav', on);
   const card = $('nav-card'), bot = $('nav-bot'), ps = $('nav-pause');
-  if(!on){ card.hidden = bot.hidden = ps.hidden = true; northUi(); return; }
-  ps.hidden = !NAV.paused;
+  if(!on){ card.hidden = bot.hidden = ps.hidden = true; w.classList.remove('paused'); northUi(); return; }
+  ps.hidden = !NAV.paused; w.classList.toggle('paused', !!NAV.paused);
   if(NAV.mansFor !== NAV.compiled){ NAV.mans = ל.navManeuvers(G, NAV.compiled.edges, NAV_MAN); NAV.mansFor = NAV.compiled; }
   const v = NAV.view, eids = NAV.compiled.edges;
   let h = '', off = false;
@@ -2673,7 +2674,7 @@ function renderNav(){
   bot.hidden = NAV.paused;
   northUi();
 }
-$('nav-bot').onclick = e => { if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; navigator.vibrate?.(40); renderNav(); } };
+$('nav-bot').onclick = e => { if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; FOLLOW = false; navigator.vibrate?.(40); renderNav(); } };
 $('nav-pause').onclick = e => {
   if(e.target.closest('[data-navend]')){ sure('לסיים את הניווט?', 'סיום הניווט', {no: 'ביטול'}).then(ok => { if(ok){ navStop(); toast('🏁 הניווט הסתיים'); } }); return; }   // אישור לפני סיום (8.12.2026)
   if(e.target.closest('[data-navgo]') && NAV){ NAV.paused = false; FOLLOW = true; renderNav(); followApply(); }
