@@ -1190,6 +1190,76 @@ function navTiers(G, eids, k, along) {
   return out;
 }
 
+/* --- ניווט כמו וויז (בקשת נדב 8.12.2026): הפנייה הקרובה, החץ, המרחק והפנייה שאחריה.
+   סקי: כל צומת עם מסלול או רכבל אחר הוא "פנייה", גם כשנשארים באותו מסלול (חץ ישר ואותו מספר).
+   אופניים: רק פנייה פיזית בצומת (זווית של 35° ומעלה), לא כל מעבר בין קטעים --- */
+/** כיוון בין שתי נקודות, במעלות מהצפון עם כיוון השעון */
+function bearing(a, b) { const k = Math.cos(a[0] * Math.PI / 180); return (Math.atan2((b[1] - a[1]) * k, b[0] - a[0]) * 180 / Math.PI + 360) % 360; }
+/** הפרש כיוונים ב-(-180, 180]: חיובי = ימינה */
+const turnDelta = (h0, h1) => { let d = ((h1 - h0) % 360 + 360) % 360; return d > 180 ? d - 360 : d; };
+/** הקו של קשת בכיוון הנסיעה (מהצומת from), גם כשהקו נשמר הפוך */
+function edgeLine(G, e) { const n = G.nodes[e.from], g = e.g; return dist([n.lat, n.lon], g[0]) <= dist([n.lat, n.lon], g[g.length - 1]) ? g : g.slice().reverse(); }
+/** נקודה במרחק m מתחילת קו */
+function pointAlong(g, m) { let acc = 0; for (let i = 1; i < g.length; i++) { const L = dist(g[i - 1], g[i]); if (acc + L >= m) { const f = L ? (m - acc) / L : 0; return [g[i - 1][0] + (g[i][0] - g[i - 1][0]) * f, g[i - 1][1] + (g[i][1] - g[i - 1][1]) * f]; } acc += L; } return g[g.length - 1]; }
+/** כיוון היציאה מתחילת קו / הכניסה לסופו, לפי m מטרים (לא לפי הנקודה הראשונה, שהיא לפעמים רעש) */
+const lineOut = (g, m) => bearing(g[0], pointAlong(g, Math.min(m || 25, lineLen(g) || 1)));
+const lineIn = (g, m) => { const r = g.slice().reverse(); return (lineOut(r, m) + 180) % 360; };
+/** סוג החץ לפי הזווית */
+function turnDir(d) { const a = Math.abs(d); return a < 25 ? 'straight' : a > 150 ? 'uturn' : (a < 60 ? 'slight-' : '') + (d > 0 ? 'right' : 'left'); }
+/** הפניות לאורך מסלול: [{k, at, kind: 'turn'|'lift'|'walk'|'arrive', dir, el, same, delta}]. at = מרחק מתחילת המסלול */
+function navManeuvers(G, eids, o) {
+  o = Object.assign({junctions: true, minTurn: 35, merge: 20}, o || {});
+  const out = [], real = e => e && !e.dead && e.kind !== 'walk';
+  let at = 0, lastEl = null;
+  for (let k = 0; k < eids.length; k++) {
+    const e = G.edges[eids[k]];
+    if (k === 0) { lastEl = e.kind === 'walk' ? null : e.el; at += e.len; continue; }
+    const p = G.edges[eids[k - 1]], n = G.nodes[e.from];
+    const delta = turnDelta(lineIn(edgeLine(G, p)), lineOut(edgeLine(G, e))), change = e.el !== p.el;
+    const others = [...n.in, ...n.out].map(i => G.edges[i]).filter(x => real(x) && x.el !== e.el && x.el !== p.el);
+    let m = null;
+    if (o.junctions) {
+      if (e.kind === 'walk') { if (change && e.len >= 60) m = {kind: 'walk'}; }
+      else if (change || others.length) m = {kind: e.kind === 'lift' ? 'lift' : 'turn'};
+    } else if (others.length && Math.abs(delta) >= o.minTurn && e.kind !== 'walk') m = {kind: 'turn'};
+    if (m) {
+      Object.assign(m, {k, at, delta: Math.round(delta), dir: turnDir(delta), el: e.el, same: e.el === lastEl});
+      const last = out[out.length - 1];
+      if (last && at - last.at < o.merge) { if ((!last.same ? 0 : 1) > (m.same ? 1 : 0) || Math.abs(m.delta) > Math.abs(last.delta) || (m.kind === 'lift' && last.kind !== 'lift')) out[out.length - 1] = Object.assign(m, {at: last.at}); }
+      else out.push(m);
+    }
+    if (e.kind !== 'walk') lastEl = e.el;
+    at += e.len;
+  }
+  out.push({k: eids.length, at, kind: 'arrive', dir: 'arrive', el: null});
+  return out;
+}
+/** הפנייה הקרובה מהמקום שלי (k = קשת, along = מטרים בתוכה): {m, dist, after, gap} */
+function navNext(G, eids, mans, k, along) {
+  let pos = along || 0; for (let i = 0; i < k && i < eids.length; i++) pos += G.edges[eids[i]].len;
+  const j = mans.findIndex(m => m.at > pos + 3);
+  if (j < 0) return null;
+  const m = mans[j], after = mans[j + 1] || null;
+  return {m, dist: Math.max(0, m.at - pos), after, gap: after ? after.at - m.at : null, pos};
+}
+/** כיוון המסלול במקום שלי (מבט 20 מ׳ קדימה), כדי שהמפה תסתובב לפי הדרך ולא לפי רעש ה-GPS */
+function routeHeading(G, eids, k, along) {
+  if (!eids.length) return null;
+  k = clamp(k || 0, 0, eids.length - 1);
+  const g0 = edgeLine(G, G.edges[eids[k]]), a = pointAlong(g0, along || 0);
+  let need = (along || 0) + 20, g = g0, i = k;
+  while (lineLen(g) < need && i < eids.length - 1) { need -= lineLen(g); g = edgeLine(G, G.edges[eids[++i]]); }
+  const b = pointAlong(g, Math.min(need, lineLen(g)));
+  return dist(a, b) < 3 ? null : bearing(a, b);
+}
+/** כיוון התנועה לפי הנקודות האחרונות (20 שניות, לפחות 10 מ׳), או null כשעומדים */
+function headingOf(pts, now) {
+  const p = pts && pts[pts.length - 1];
+  if (!p || now - p.t > 20 * SEC) return null;
+  for (let i = pts.length - 2; i >= 0; i--) { const q = pts[i]; if (p.t - q.t > 20 * SEC) break; if (dist([q.lat, q.lon], [p.lat, p.lon]) >= 10) return bearing([q.lat, q.lon], [p.lat, p.lon]); }
+  return null;
+}
+
 /* --- ניווט בזמן אמת ---
    compiled: תוצאת planCompile/route (edges). st: {k (אינדקס קשת), off (מתי התחלתי לסטות), done: [..]} */
 function navStart(compiled) { return {k: 0, off: null, done: [], arrived: false}; }
@@ -2147,6 +2217,6 @@ return {
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
   planEl, planRange, planRangeStr, pointNode, planDragEnd, clockToMs, trimPoints, dayTrim, planTap, routeTo, planProgress, routePoints, poiKinds,
-  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, SLOPE_STEPS, SLOPE_COLORS, SLOPE_NAMES, slopeBand, elevOn, routeSlopes, slopeSum, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
+  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, bearing, turnDelta, edgeLine, pointAlong, turnDir, navManeuvers, navNext, routeHeading, headingOf, SLOPE_STEPS, SLOPE_COLORS, SLOPE_NAMES, slopeBand, elevOn, routeSlopes, slopeSum, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });

@@ -309,6 +309,40 @@ dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-hei
 html.has-timer #hero,html.has-timer main.screen{padding-top:calc(var(--st) + 44px)}
 textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
 .slope-leg{margin:6px 0 2px;font-size:13px}.slope-leg .sl-row{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}.slope-leg i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}.slope-leg small{color:var(--mute)}
+
+/* ניווט כמו וויז (8.12.2026) */
+#map-wrap.nav #map-tabs,#map-wrap.nav #map-legend{display:none}
+#map-wrap.nav .map-ctl{bottom:98px}
+#map-wrap.nav .map-banner{top:auto;bottom:100px}
+.nav-card{position:absolute;top:8px;left:8px;right:8px;z-index:4;background:#16263a;color:#fff;border-radius:18px;box-shadow:0 4px 14px #0005;overflow:hidden;user-select:none;-webkit-user-select:none}
+.nav-card.off{background:#e65100}
+.nav-card .mn{display:flex;align-items:center;gap:14px;padding:11px 14px}
+.nav-card .ar{width:64px;height:64px;flex:none;background:#2f80ed;border-radius:14px;display:flex;align-items:center;justify-content:center;font-size:34px}
+.nav-card .ar.lift{background:#FFC107}.nav-card.off .ar{background:rgba(255,255,255,.2)}
+.nav-card .ar svg{width:46px;height:46px}.nav-card .flip{transform:scaleX(-1)}
+.nav-card .ds{font-size:34px;font-weight:800;line-height:1}.nav-card .ds small{font-size:17px;font-weight:600;margin-inline-start:3px}
+.nav-card .wh{font-size:16px;margin-top:6px;display:flex;align-items:center;gap:7px;min-width:0}
+.nav-card .nm{opacity:.8;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-card .nx{display:flex;align-items:center;gap:8px;background:rgba(0,0,0,.25);padding:6px 14px;font-size:14px;color:#cfd8e3}
+.nav-card .nx svg{width:20px;height:20px}
+.nbg{display:inline-flex;align-items:center;justify-content:center;min-width:30px;height:30px;padding:0 7px;border-radius:15px;font-weight:800;font-size:17px;border:2px solid #fff;box-sizing:border-box;color:#fff;flex:none}
+.nbg.lift{background:#FFC107;color:#111;border-radius:7px}.nbg.dot{min-width:18px;width:18px;height:18px;padding:0}
+.nx .nbg{min-width:22px;height:22px;font-size:12px;border-width:1.5px}.nx .nbg.dot{min-width:14px;width:14px;height:14px}
+.nav-bot{position:absolute;left:8px;right:8px;bottom:10px;z-index:4;background:var(--card,#fff);color:var(--ink,#13233B);border-radius:18px;box-shadow:0 -2px 14px #0003;padding:9px 12px;display:flex;align-items:center;gap:12px}
+[data-theme=dark] .nav-bot{background:#14202f;color:#eef}
+.nav-bot .t{flex:1;min-width:0}.nav-bot .t b{font-size:20px}.nav-bot .t div{font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-bot .pg{height:5px;background:#e3e7ee;border-radius:3px;overflow:hidden;margin-top:5px;opacity:1}.nav-bot .pg i{display:block;height:100%;background:#C026D3}
+.nav-bot .stop{width:58px;height:58px;border-radius:50%;border:0;background:#FB8C00;box-shadow:0 2px 8px #0004;flex:none;display:flex;align-items:center;justify-content:center}
+.ico-pause{display:inline-block;width:18px;height:20px;border-left:6px solid #fff;border-right:6px solid #fff;box-sizing:border-box}
+.ico-stop{display:inline-block;width:18px;height:18px;border-radius:3px;background:#fff}
+.ico-arrow{display:inline-block;width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
+.map-north{position:absolute;left:10px;top:150px;z-index:4;width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;padding:0}
+.nav-pause{position:absolute;inset:0;z-index:6}.nav-pause .dim{position:absolute;inset:0;background:#0006}
+.nav-pause .sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card,#fff);color:var(--ink,#13233B);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px #0004;padding:18px 16px 20px;text-align:center}
+[data-theme=dark] .nav-pause .sheet{background:#14202f;color:#eef}
+.nav-pause h3{margin:0 0 4px;font-size:20px}.nav-pause p{margin:0 0 12px;opacity:.7;font-size:14px}
+.nav-pause button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:14px;padding:15px;font:700 18px Rubik,sans-serif;margin-top:10px;color:#fff}
+.nb-go{background:#2f80ed}.nb-end{background:#E53935}
 </style>
 </head>
 <body>
@@ -339,6 +373,11 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <div id="map-legend"><div><i style="background:#2e7d32"></i>ירוק</div><div><i style="background:#1565c0"></i>כחול</div><div><i style="background:#d32f2f"></i>אדום</div>
       <div><i style="background:#212121"></i>שחור</div><div><i style="background:#FFC107;height:5px;border:1.5px solid #263238"></i>רכבל</div><div><i style="background:#C026D3;height:5px"></i>התוכנית</div></div>
     <div id="map-banner" class="map-banner" hidden></div>
+    <div id="nav-card" class="nav-card" hidden></div>
+    <button type="button" id="map-north" class="map-north" hidden aria-label="צפון למעלה"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 10h-10z" fill="#E53935"/><path d="M12 22l-5-10h10z" fill="#90A4AE"/></svg></button>
+    <div id="nav-bot" class="nav-bot" hidden></div>
+    <div id="nav-pause" class="nav-pause" hidden><div class="dim" data-navgo="1"></div><div class="sheet"><h3>הניווט מושהה</h3><p>התוכנית נשמרת. אפשר להמשיך מאותו מקום</p>
+      <button type="button" class="nb-go" data-navgo="1"><span class="ico-arrow"></span>המשך ניווט</button><button type="button" class="nb-end" data-navend="1"><span class="ico-stop"></span>סיום הניווט</button></div></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
       <button type="button" data-mc="in" aria-label="הגדלה">+</button>
@@ -466,7 +505,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 18;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 19;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1856,8 +1895,12 @@ function viewFit(v){
   return true;
 }
 const sc = v => 2 ** (v.z - Z0);
-const toScr = (v, p) => [(p[0] - v.cx) * sc(v) + v.W / 2, (p[1] - v.cy) * sc(v) + v.H / 2];
-const toWorld = (v, x, y) => [(x - v.W / 2) / sc(v) + v.cx, (y - v.H / 2) / sc(v) + v.cy];
+// סיבוב (8.12.2026, ניווט כמו וויז): v.rot ברדיאנים. הקווים והסימנים מסתובבים, והכיתובים נשארים ישרים (מצוירים בנקודה שחושבה כאן)
+const toScr = (v, p) => { const s = sc(v), dx = (p[0] - v.cx) * s, dy = (p[1] - v.cy) * s, r = v.rot || 0; if(!r) return [dx + v.W / 2, dy + v.H / 2]; const c = Math.cos(r), n = Math.sin(r); return [dx * c - dy * n + v.W / 2, dx * n + dy * c + v.H / 2]; };
+const toWorld = (v, x, y) => { const r = v.rot || 0, X = x - v.W / 2, Y = y - v.H / 2, c = Math.cos(r), n = Math.sin(r); return [(X * c + Y * n) / sc(v) + v.cx, (-X * n + Y * c) / sc(v) + v.cy]; };
+/** המלבן (בעולם) שמכסה את המסך, גם כשהמפה מסובבת */
+function viewBB(v, pad){ const q = [toWorld(v, -pad, -pad), toWorld(v, v.W + pad, -pad), toWorld(v, -pad, v.H + pad), toWorld(v, v.W + pad, v.H + pad)];
+  return [Math.min(...q.map(a => a[0])), Math.min(...q.map(a => a[1])), Math.max(...q.map(a => a[0])), Math.max(...q.map(a => a[1]))]; }
 const toLL = (v, x, y) => { const w = toWorld(v, x, y), s = 2 ** Z0; return ל.unproject(w[0], w[1], Z0); };
 function zoomAt(v, f, x, y){
   const before = toWorld(v, x, y);
@@ -1887,19 +1930,21 @@ function drawMap(v, o){
   const c = v.ctx, s = sc(v), dark = document.documentElement.dataset.theme === 'dark';
   c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);
   c.fillStyle = '#E9EEF3'; c.fillRect(0, 0, v.W, v.H);
-  // שטח
-  const R = TERR.r, a = toScr(v, [R.x, R.y]);
+  // שטח (במפה מסובבת: מציירים ישר ומסובבים את כל השכבה)
+  const v0 = v.rot ? Object.assign({}, v, {rot: 0}) : v;
+  if(v.rot){ c.translate(v.W / 2, v.H / 2); c.rotate(v.rot); c.translate(-v.W / 2, -v.H / 2); }
+  const R = TERR.r, a = toScr(v0, [R.x, R.y]);
   if(TERR.img.complete && TERR.img.naturalWidth) c.drawImage(TERR.img, a[0], a[1], R.w * s, R.h * s);
   // טופו
   let topo = false; const st = ל.mapStyle(D.config), B = ל.BASEMAPS[st];
   if(o.topo !== false && topoOn() && v.z >= 11.5){
     const tz = Math.max(11, Math.min(B.maxZoom, Math.round(v.z))), k = 2 ** (Z0 - tz), ts = 256 * k;
-    const w0 = toWorld(v, 0, 0), w1 = toWorld(v, v.W, v.H);
+    const bb = viewBB(v, 0), w0 = [bb[0], bb[1]], w1 = [bb[2], bb[3]];
     const x0 = Math.floor(w0[0] / ts), x1 = Math.floor(w1[0] / ts), y0 = Math.floor(w0[1] / ts), y1 = Math.floor(w1[1] / ts);
-    if((x1 - x0 + 1) * (y1 - y0 + 1) <= 48){
+    if((x1 - x0 + 1) * (y1 - y0 + 1) <= (v.rot ? 96 : 48)){
       c.globalAlpha = B.alpha;
       for(let tx = x0; tx <= x1; tx++) for(let ty = y0; ty <= y1; ty++){
-        const t = tile(st, tz, tx, ty), p = toScr(v, [tx * ts, ty * ts]), W = ts * s + .5;
+        const t = tile(st, tz, tx, ty), p = toScr(v0, [tx * ts, ty * ts]), W = ts * s + .5;
         if(t.ok){ c.drawImage(t.img, p[0], p[1], W, W); topo = true; continue; }
         // עד שהאריח נטען: חלק מוגדל של אריח מרמה קודמת שכבר בזיכרון, או 4 אריחים מהרמה הבאה (כך אין הבהוב לבן בזום, 7.12.2026)
         let ok = false;
@@ -1915,7 +1960,8 @@ function drawMap(v, o){
       c.globalAlpha = 1;
     }
   }
-  const W0 = toWorld(v, -40, -40), W1 = toWorld(v, v.W + 40, v.H + 40);
+  c.setTransform(v.dpr, 0, 0, v.dpr, 0, 0);   // סוף שכבת הרקע המסובבת
+  const BB = viewBB(v, 40), W0 = [BB[0], BB[1]], W1 = [BB[2], BB[3]];
   const vis = e => !(e.bb[2] < W0[0] || e.bb[0] > W1[0] || e.bb[3] < W0[1] || e.bb[1] > W1[1]);
   const lw = Math.max(1.6, Math.min(6, 2.2 + (v.z - 13) * 1.3));
   const line = (pts, w, col, dash) => { c.beginPath(); pts.forEach((p, i) => { const q = toScr(v, p); i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1]); }); c.lineWidth = w; c.strokeStyle = col; c.setLineDash(dash || []); c.stroke(); };
@@ -2103,7 +2149,12 @@ function drawMap(v, o){
     const q = toScr(v, PJ(o.me.lat, o.me.lon)), acc = (o.me.acc || 0) * s / (156543.03 * Math.cos(o.me.lat * Math.PI / 180) / 2 ** Z0), old = Date.now() - o.me.t > 5 * 60e3;
     if(acc > 12){ c.beginPath(); c.arc(q[0], q[1], acc, 0, 7); c.fillStyle = 'rgba(47,123,255,.12)'; c.fill(); }
     const ph = myPhoto();
-    if(ph) face(c, q, 15, old ? '#8A99AD' : '#2F7BFF', ph, '', '#2F7BFF', old ? null : o.me.st);
+    if(o.me.hd != null && !old){
+      // חץ כחול לכיוון התנועה, כמו בוויז (8.12.2026)
+      c.save(); c.translate(q[0], q[1]); c.rotate(o.me.hd * Math.PI / 180 + (v.rot || 0));
+      c.beginPath(); c.moveTo(0, -18); c.lineTo(14, 15); c.lineTo(0, 8); c.lineTo(-14, 15); c.closePath();
+      c.lineJoin = 'round'; c.shadowColor = 'rgba(0,0,0,.35)'; c.shadowBlur = 6; c.lineWidth = 4; c.strokeStyle = '#fff'; c.stroke(); c.shadowBlur = 0; c.fillStyle = '#2F7BFF'; c.fill(); c.restore();
+    } else if(ph) face(c, q, 15, old ? '#8A99AD' : '#2F7BFF', ph, '', '#2F7BFF', old ? null : o.me.st);
     else { c.beginPath(); c.arc(q[0], q[1], 9, 0, 7); c.fillStyle = '#fff'; c.fill(); c.beginPath(); c.arc(q[0], q[1], 6.5, 0, 7); c.fillStyle = old ? '#8A99AD' : '#2F7BFF'; c.fill(); }
   }
   if(o.replay){ const q = toScr(v, PJ(o.replay.lat, o.replay.lon)); dot(c, q, 8, '#FF3B30'); }
@@ -2179,10 +2230,10 @@ function gestures(v, on){
       const dx = e.offsetX - prev[0], dy = e.offsetY - prev[1];
       if(!moved && Math.hypot(e.offsetX - last[0], e.offsetY - last[1]) < 7) return;
       moved = true; clearTimeout(hold);
-      v.cx -= dx / sc(v); v.cy -= dy / sc(v); on.move?.(); requestDraw(v, on);
+      const wa = toWorld(v, prev[0], prev[1]), wb = toWorld(v, e.offsetX, e.offsetY); v.cx += wa[0] - wb[0]; v.cy += wa[1] - wb[1]; on.move?.(); requestDraw(v, on);
     } else if(P.size === 2 && pinch){
       const [p, q] = [...P.values()], d = Math.hypot(p[0] - q[0], p[1] - q[1]), m = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-      zoomAt(v, d / pinch.d, m[0], m[1]); v.cx -= (m[0] - pinch.m[0]) / sc(v); v.cy -= (m[1] - pinch.m[1]) / sc(v);
+      zoomAt(v, d / pinch.d, m[0], m[1]); { const wa = toWorld(v, pinch.m[0], pinch.m[1]), wb = toWorld(v, m[0], m[1]); v.cx += wa[0] - wb[0]; v.cy += wa[1] - wb[1]; }
       pinch = {d, m}; on.move?.(); requestDraw(v, on);
     }
   });
@@ -2212,7 +2263,7 @@ const mapOpts = () => {
   const plan = mapTab !== 'map' ? live(D.plans).find(p => p.id === mapTab) : null;
   const pc = plan ? planCompiled(plan) : null;
   return {
-    pois: true, sel: mapSel, point: mapPoint, pick: meetPick, meet: meetPick ? null : ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
+    pois: true, sel: mapSel, point: mapPoint, pick: meetPick, meet: meetPick ? null : ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt, hd: myHeading()}), friends: friendsLive(),
     route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, slope: !NAV && pc ? planSlopes(pc) : null, done: NAV ? NAV.st.done : null, doneK: NAV ? NAV.st.doneK || [] : null,
     tiers: NAV && NAV.view ? ל.navTiers(G, NAV.compiled.edges, NAV.view.k, NAV.view.along) : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
@@ -2229,6 +2280,7 @@ function chromeOff(on){
   $('nav').hidden = !!on; setTimeout(mapResize, 10);
 }
 gestures(MV, {draw: () => drawMap(MV, mapOpts()),
+  move: () => { if(FOLLOW){ FOLLOW = false; northUi(); } },
   // קביעת מקום מפגש: העיגול האדום נגרר (בקשת נדב 7.12.2026)
   grab: (x, y) => { if(!meetPick) return false; const q = toScr(MV, PJ(meetPick.lat, meetPick.lon)); return Math.hypot(q[0] - x, q[1] - y) < 34; },
   drag: (x, y) => { const [lat, lon] = toLL(MV, x, y); meetPick.lat = lat; meetPick.lon = lon; meetPick.name = null; },
@@ -2250,7 +2302,8 @@ gestures(MV, {draw: () => drawMap(MV, mapOpts()),
     else if(h.kind === 'me') popOpen('me');
     mapDraw();
   },
-  hold: (x, y) => { if(meetPick) return; const [lat, lon] = toLL(MV, x, y); mapPoint = {lat, lon}; mapSel = null; popOpen('point'); mapDraw(); },
+  hold: (x, y) => { if(meetPick) return; if(NAV && NAV.planId) return openPlanEditor(NAV.planId);   // בניווט: לחיצה ארוכה = עריכה (8.12.2026)
+    const [lat, lon] = toLL(MV, x, y); mapPoint = {lat, lon}; mapSel = null; popOpen('point'); mapDraw(); },
 });
 function renderMap(){
   const tabs = ל.mapTabs(D.plans);
@@ -2274,6 +2327,7 @@ $('map-tabs').onclick = e => {
 onHold($('map-tabs'), '[data-tab]', el => { const id = el.dataset.tab; if(id !== 'map' && id !== '+') planSheet(id); });
 function fitRoute(eids){
   if(!eids || !eids.length) return;
+  MV.rot = 0;
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   for(const i of eids) for(const [a, b] of edgeProj(i)){ x0 = Math.min(x0, a); y0 = Math.min(y0, b); x1 = Math.max(x1, a); y1 = Math.max(y1, b); }
   viewFit(MV);
@@ -2288,7 +2342,7 @@ $('map-ctl').onclick = e => {
   const k = b.dataset.mc;
   if(k === 'in') zoomAt(MV, 1.6, MV.W / 2, MV.H / 2);
   else if(k === 'out') zoomAt(MV, .625, MV.W / 2, MV.H / 2);
-  else if(k === 'me'){ const p = myPos(); if(p){ centerOn(MV, p.lat, p.lon, Math.max(MV.z, 14.5)); popOpen('me'); } else { meWant = true; liveOn(true); toast('📍 מחפש את המיקום שלך…', {ms: 3000}); } }
+  else if(k === 'me'){ const p = myPos(); if(p){ centerOn(MV, p.lat, p.lon, Math.max(MV.z, 14.5)); FOLLOW = true; if(!NAV) popOpen('me'); followApply(); } else { meWant = true; liveOn(true); toast('📍 מחפש את המיקום שלך…', {ms: 3000}); } }
   else if(k === 'rec') return recToggle();
   else if(k === 'group') return popOpen('group');
   else if(k === 'search') return mapSearch();
@@ -2476,7 +2530,7 @@ function navStartR(r, name, planId){
   if(!r || !r.edges || !r.edges.length) return toast('כבר שם 🙂');
   const old = NAV;
   NAV = {compiled: r, st: ל.navStart(r), name, planId: planId || null, view: null, t0: Date.now(), lastT: Date.now(), own: !!(old && old.own)};
-  popClose(); fitRoute(r.edges); navTick(); renderMap(); mapDraw();
+  popClose(); fitRoute(r.edges); navTick(); renderMap(); FOLLOW = true; NORTH = false; renderNav(); followApply(); mapDraw();
   speak('ניווט');
   if(planId) navPlanBg();
   else { store(NAV_KEY, null); if(old && old.planId) trackPush(); }
@@ -2489,7 +2543,7 @@ async function navPlanBg(){
   else trackPush();
 }
 function navStop(){
-  const had = NAV && NAV.planId, own = NAV && NAV.own; NAV = null; store(NAV_KEY, null); renderMap(); mapDraw();
+  const had = NAV && NAV.planId, own = NAV && NAV.own; NAV = null; store(NAV_KEY, null); FOLLOW = false; MV.rot = 0; renderNav(); renderMap(); mapDraw();
   if(own) recStop(true); else if(had) trackPush();
 }
 const NAV_KEY = PFX + 'ניווט';
@@ -2500,7 +2554,7 @@ function navRestore(){
   if(!p || (NATIVE && !recRunning) || Date.now() - s.t0 > 12 * 3600e3){ store(NAV_KEY, null); return; }
   const c = ל.planCompile(G, p.els || [], ropts()); if(!c.edges.length) return;
   NAV = {compiled: c, st: ל.navStart(c), name: s.name, planId: s.planId, view: null, t0: s.t0, lastT: s.t0 - 1, own: !!s.own};
-  mapTab = s.planId; navTick(); renderMap();
+  mapTab = s.planId; navTick(); renderMap(); FOLLOW = true; renderNav();
 }
 function navToPoint(pt, name){
   const me = myPos(); if(!me){ liveOn(true); return toast('📍 עוד אין מיקום. רגע ונסו שוב', {err: true}); }
@@ -2530,12 +2584,101 @@ function navTick(){
     r = ל.navUpdate(G, NAV.compiled, NAV.st, {lat: p.lat, lon: p.lon}, Date.now());
   }
   NAV.st = r.st; NAV.view = r.view;
+  if(NAV.paused) r.events = [];   // מושהה: בלי התראות
   for(const ev of r.events){
     if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטייה'); notifyNow('⚠️ סטייה מהמסלול', `${Math.round(ev.d)} מ׳ מהמסלול של ${NAV.name}`, 'ski'); }
     if(ev.type === 'back') speak('חזרה');
     if(ev.type === 'arrived'){ speak('הגעת'); toast('🏁 הגעת: ' + NAV.name, {ms: 5000}); }
   }
 }
+/* =====================================================================
+   ניווט כמו וויז (בקשת נדב 8.12.2026): כרטיס פנייה למעלה, חץ כחול לכיוון שלי, מפה שמסתובבת ועוקבת,
+   פס למטה עם עצירה גדולה, ואחרי עצירה: המשך או סיום. סקי: כל צומת עם מסלול אחר הוא פנייה.
+   ===================================================================== */
+const NAV_MAN = {};
+let FOLLOW = false, NORTH = false, LIVEPTS = [];
+/** הכיוון שלי במעלות: בניווט לפי המסלול (יציב), אחרת לפי התנועה. עומד במקום: null */
+function myHeading(){
+  if(NAV && NAV.view && !NAV.view.off && !NAV.paused) return ל.routeHeading(G, NAV.compiled.edges, NAV.view.k, NAV.view.along);
+  const pts = [...track.pts.slice(-30), ...LIVEPTS].sort((a, b) => a.t - b.t);
+  return ל.headingOf(pts, Date.now());
+}
+/** מעקב: אני בשליש התחתון של המסך, והכיוון שלי למעלה */
+function followApply(){
+  if(!FOLLOW || screen !== 'map') return northUi();
+  const p = myPos(); if(!p) return; viewFit(MV);
+  const hd = myHeading();
+  if(NORTH) MV.rot = 0; else if(hd != null) MV.rot = -hd * Math.PI / 180;
+  if(NAV && MV.z < 15.5) MV.z = 16.2;
+  const w = PJ(p.lat, p.lon), off = MV.H * .22 / sc(MV), r = MV.rot || 0;
+  MV.cx = w[0] - Math.sin(r) * off; MV.cy = w[1] - Math.cos(r) * off;
+  northUi(); mapDraw();
+}
+function northUi(){ const b = $('map-north'); if(!b) return; b.hidden = !(MV.rot || NAV); b.querySelector('svg').style.transform = `rotate(${MV.rot || 0}rad)`; }
+$('map-north').onclick = () => {
+  if(MV.rot){ MV.rot = 0; NORTH = true; } else { NORTH = false; FOLLOW = true; }
+  followApply(); northUi(); mapDraw();
+};
+const NAV_ARROW = {
+  straight: '<path d="M24 44V8M11 20L24 7l13 13"/>',
+  'slight-right': '<path d="M17 44V28L33 12"/><path d="M21 10h13v13"/>',
+  right: '<path d="M16 42V24a8 8 0 0 1 8-8h14"/><path d="M32 7l10 9-10 9"/>',
+  uturn: '<path d="M14 42V20a10 10 0 0 1 20 0v16"/><path d="M26 30l8 8 8-8"/>',
+};
+function navArrow(dir){
+  const left = /left/.test(dir), k = dir.replace('left', 'right');
+  return `<svg viewBox="0 0 48 48" class="${left ? 'flip' : ''}" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" stroke-linejoin="round">${NAV_ARROW[k] || NAV_ARROW.straight}</svg>`;
+}
+/** המספר בצבע המסלול (רכבל: צהוב). בלי מספר: נקודה בצבע */
+function navBadge(el){
+  const x = el && G.el(el); if(!x) return '';
+  if(x.t) return `<span class="nbg lift">${esc(x.r || '🚡')}</span>`;
+  const col = ל.DIFF_COLOR[x.d] || '#757575';
+  return x.r ? `<span class="nbg" style="background:${col}">${esc(x.r)}</span>` : `<span class="nbg dot" style="background:${col}"></span>`;
+}
+const navElName = el => { const x = el && G.el(el); return x ? (x.r ? x.n || '' : x.n || ל.elName(x)) : ''; };
+const navDist = d => d < 1000 ? `${bdi(String(Math.max(0, Math.round(d / 10) * 10)))}<small>מ׳</small>` : `${bdi(km(d))}<small>ק״מ</small>`;
+const navDistTxt = d => d < 1000 ? Math.round(d / 10) * 10 + ' מ׳' : km(d) + ' ק״מ';
+function navIcon(m, small){
+  if(m.kind === 'lift') return small ? '🚡' : '🚡';
+  if(m.kind === 'walk') return '🚶';
+  if(m.kind === 'arrive') return '🏁';
+  return navArrow(m.dir);
+}
+function renderNav(){
+  const w = $('map-wrap'), on = !!NAV; w.classList.toggle('nav', on);
+  const card = $('nav-card'), bot = $('nav-bot'), ps = $('nav-pause');
+  if(!on){ card.hidden = bot.hidden = ps.hidden = true; northUi(); return; }
+  ps.hidden = !NAV.paused;
+  if(NAV.mansFor !== NAV.compiled){ NAV.mans = ל.navManeuvers(G, NAV.compiled.edges, NAV_MAN); NAV.mansFor = NAV.compiled; }
+  const v = NAV.view, eids = NAV.compiled.edges;
+  let h = '', off = false;
+  if(!v) h = `<div class="mn"><div class="ar">⌛</div><div><div class="ds" style="font-size:22px">${esc(NAV.name)}</div><div class="wh">מחכה למיקום…</div></div></div>`;
+  else if(v.off){
+    off = true; const cur = G.edges[eids[v.k]];
+    h = `<div class="mn"><div class="ar">⚠️</div><div><div class="ds">${navDist(v.offBy)}</div><div class="wh">מהמסלול ${navBadge(cur?.el)}</div></div></div>`;
+  } else {
+    const nx = ל.navNext(G, eids, NAV.mans, v.k, v.along);
+    if(nx){
+      const m = nx.m, a = nx.after;
+      h = `<div class="mn"><div class="ar${m.kind === 'lift' ? ' lift' : ''}">${navIcon(m)}</div><div style="min-width:0"><div class="ds">${navDist(nx.dist)}</div>`
+        + `<div class="wh">${m.kind === 'arrive' ? 'סוף התוכנית' : navBadge(m.el) + `<span class="nm">${esc(navElName(m.el))}</span>`}</div></div></div>`
+        + (a ? `<div class="nx">ואחר כך: ${navIcon(a, true)} ${a.kind === 'arrive' ? 'סוף' : navBadge(a.el)} · ${bdi(navDistTxt(nx.gap))}</div>` : '');
+    }
+  }
+  card.innerHTML = h; card.classList.toggle('off', off); card.hidden = NAV.paused || !h;
+  const pct = v ? Math.round(v.progress * 100) : 0;
+  bot.innerHTML = `<div class="t"><b>${v ? esc(ל.durText(v.etaSec * 1000)) : '…'}</b>${v ? ' · ' + bdi(km(Math.max(0, v.total - v.doneLen)) + ' ק״מ') : ''}<div>${bdi(pct + '%')} · ${esc(NAV.name)}</div><div class="pg"><i style="width:${pct}%"></i></div></div>`
+    + `<button type="button" class="stop" data-navpause="1" aria-label="השהיה"><span class="ico-pause"></span></button>`;
+  bot.hidden = NAV.paused;
+  northUi();
+}
+$('nav-bot').onclick = e => { if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; navigator.vibrate?.(40); renderNav(); } };
+$('nav-pause').onclick = e => {
+  if(e.target.closest('[data-navend]')){ sure('לסיים את הניווט?', 'סיום הניווט', {no: 'ביטול'}).then(ok => { if(ok){ navStop(); toast('🏁 הניווט הסתיים'); } }); return; }   // אישור לפני סיום (8.12.2026)
+  if(e.target.closest('[data-navgo]') && NAV){ NAV.paused = false; FOLLOW = true; renderNav(); followApply(); }
+};
+onHold($('map-wrap'), '#nav-card', () => { if(NAV && NAV.planId) openPlanEditor(NAV.planId); });
 function retAlertNow(){
   const me = myPos(); if(!me || Date.now() - me.t > 15 * 60e3 || !ל.skiTimeLeft(D.sched, Date.now())) return null;
   const home = ל.routeHome(G, me.lat, me.lon, ropts()); if(!home) return null;
@@ -2544,11 +2687,8 @@ function retAlertNow(){
 function renderBanner(){
   const b = $('map-banner'), ra = retAlertNow();
   let h = '', cls = '';
-  if(NAV){
-    const v = NAV.view;
-    h = v ? `${v.off ? '⚠️ סטית מהמסלול · ' : ''}<b>${esc(v.cur?.name || '')}</b>${v.next ? ' ← ' + esc(v.next.name) : ''} · ${Math.round(v.progress * 100)}% · עוד ${esc(ל.durText(v.etaSec * 1000))} ${NAV.planId ? '<button type="button" data-navedit="1" style="border:0;background:none;color:inherit;font-weight:700" aria-label="עריכת התוכנית">✏️</button>' : ''}<button type="button" data-navstop="1" style="border:0;background:none;color:inherit;font-weight:700">⏹ סיום</button>`
-      : `🧭 ${esc(NAV.name)} · מחכה למיקום… ${NAV.planId ? '<button type="button" data-navedit="1" style="border:0;background:none;color:inherit;font-weight:700" aria-label="עריכת התוכנית">✏️</button>' : ''}<button type="button" data-navstop="1" style="border:0;background:none;color:inherit;font-weight:700">⏹</button>`;
-    cls = v?.off ? 'warn' : '';
+  renderNav();
+  if(NAV){ if(ra && ra.level !== 'ok'){ h = '⏰ ' + esc(ra.text); cls = ra.level === 'soon' ? 'warn' : 'bad'; }   // הכרטיס למעלה מחליף את פס הניווט (8.12.2026)
   } else if(ra && ra.level !== 'ok'){ h = '⏰ ' + esc(ra.text) + ' <button type="button" data-gohome="1" style="border:0;background:none;color:inherit;font-weight:700">🏁 ניווט</button>'; cls = ra.level === 'soon' ? 'warn' : 'bad'; }
   else { const m = ל.meetActive(grp('meet'), Date.now()); if(m){ h = `👥 נקודת מפגש: ${esc(m.name)} <button type="button" data-gomeet2="1" style="border:0;background:none;color:inherit;font-weight:700">🧭</button>`; } }
   b.className = 'map-banner ' + cls; b.innerHTML = h; b.hidden = !h;
@@ -2580,8 +2720,10 @@ let livePos = null, liveWatch = null, meWant = false;
 const myPos = () => { const t = track.pts.length ? track.pts[track.pts.length - 1] : null; return t && (!livePos || t.t >= livePos.t) ? t : livePos; };
 function onLive(p){
   const c = p.coords; livePos = {t: p.timestamp || Date.now(), lat: c.latitude, lon: c.longitude, acc: c.accuracy, alt: c.altitude};
+  LIVEPTS.push(livePos); if(LIVEPTS.length > 30) LIVEPTS.shift();
   if(NAV && !recRunning) try{ navTick(); }catch(e){}
   if(meWant){ meWant = false; centerOn(MV, livePos.lat, livePos.lon, Math.max(MV.z, 14.5)); }
+  if(FOLLOW) followApply();
   if(screen === 'map') mapDraw();
 }
 function onLiveErr(e){ if(meWant){ meWant = false; toast('אין מיקום: ' + (e.code === 1 ? 'צריך לאשר מיקום' : 'אין קליטת GPS'), {err: true}); } }
@@ -2678,7 +2820,7 @@ async function nativePull(){
 function onNewPoints(){
   liveSt = ל.liveStatus(track.pts.slice(-40), G);
   navTick(); retCheck(); shareFromJs();
-  if(screen === 'map'){ mapDraw(); renderBanner(); if(popKind === 'me') popRefresh(); }
+  if(screen === 'map'){ if(FOLLOW) followApply(); mapDraw(); renderBanner(); if(popKind === 'me') popRefresh(); }
   analyzeSoon(false);
 }
 /** שיתוף מיקום מהדף (באתר, או באפליקציה כשהשירות לא רץ). כשהשירות רץ הוא שולח בעצמו */
