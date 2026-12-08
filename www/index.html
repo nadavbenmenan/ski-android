@@ -308,6 +308,7 @@ dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-hei
 .map-pop .row .opts button{padding:4px 9px}
 html.has-timer #hero,html.has-timer main.screen{padding-top:calc(var(--st) + 44px)}
 textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+.slope-leg{margin:6px 0 2px;font-size:13px}.slope-leg .sl-row{display:flex;flex-wrap:wrap;gap:4px 10px;margin-top:3px}.slope-leg i{display:inline-block;width:14px;height:6px;border-radius:3px;margin-inline-end:4px;vertical-align:middle}.slope-leg small{color:var(--mute)}
 </style>
 </head>
 <body>
@@ -465,7 +466,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 17;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 18;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -2028,6 +2029,8 @@ function drawMap(v, o){
       }
     }
     if(o.route.length){ const l0 = edgeProj(o.route[o.route.length - 1]); if(!o.tiers) dot(c, toScr(v, edgeProj(o.route[0])[0]), 7, '#2E9E5B'); pin(c, toScr(v, l0[l0.length - 1]), PLAN_COL, '🏁'); }
+    // שיפוע בצבעים (בקשת נדב 8.12.2026): רק בתוכנית שנפתחה, לא בניווט
+    if(o.slope && !o.tiers) for(const q of o.slope){ if(q.pct == null) continue; const p = q.pts || (q.pts = q.g.map(([la, lo]) => PJ(la, lo))); line(p, lw + 7, '#fff'); line(p, lw + 4, ל.SLOPE_COLORS[ל.slopeBand(q.pct)]); }
     // עורך: מה שחדש ומה שהשתנה עכשיו, בצבע משלו מעל התוכנית (8.12.2026)
     if(o.over) for(const ov of o.over) for(const i of ov.edges){ const p = edgeProj(i); c.globalAlpha = 1; line(p, 10, '#fff'); line(p, 6, ov.col); }
   }
@@ -2037,14 +2040,14 @@ function drawMap(v, o){
     for(const p of parts) line(p, lw + 9, 'rgba(255,214,0,.55)');
     if(sp){
       // שיפוע לאורך המסלול (בקשת נדב 7.12.2026): צבע הרמה נשאר, וככל שהקטע תלול יותר הוא עבה וחזק יותר. הקטע הכי תלול מסומן באחוזים
-      const col = ל.DIFF_COLOR[e.x.d] || '#555';
-      for(const q of sp.segs){ const p = q.pts || (q.pts = q.g.map(([la, lo]) => PJ(la, lo))), k = ל.slopeLevel(q.pct);
-        line(p, lw + 2 + 5 * k, '#fff'); c.globalAlpha = .45 + .55 * k; line(p, lw + 5 * k, col); c.globalAlpha = 1; }
+      // צבע לפי השיפוע (8.12.2026, היה: עובי בצבע הרמה)
+      for(const q of sp.segs){ const p = q.pts || (q.pts = q.g.map(([la, lo]) => PJ(la, lo))); line(p, lw + 7, '#fff'); line(p, lw + 4, ל.SLOPE_COLORS[ל.slopeBand(q.pct)]); }
+      const col = ל.SLOPE_COLORS[ל.slopeBand(sp.max)];
       if(v.z >= 12.5) slopeLbl = () => { c.font = '700 11px Rubik, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-        for(const q of [...sp.segs].sort((a, b) => a.pct - b.pct)){ if(q.len < 120 || (q.pct !== sp.max && q.pct < 25)) continue;
+        for(const q of [sp.segs.find(q => q.pct === sp.max && q.len >= 120 && q.pct)].filter(Boolean)){   // תווית אחת: הקטע הכי תלול
           const m = toScr(v, q.pts[Math.floor(q.pts.length / 2)]), t = '∠ ' + q.pct + '%', w = c.measureText(t).width + 10;
           c.fillStyle = q.pct === sp.max ? col : '#fff'; rr(c, m[0] - w / 2, m[1] - 19, w, 17, 6); c.fill(); c.lineWidth = 1.2; c.strokeStyle = col; c.stroke();
-          c.fillStyle = q.pct === sp.max ? '#fff' : col; c.fillText(t, m[0], m[1] - 10); } };
+          c.fillStyle = ל.slopeBand(sp.max) < 2 ? '#3E2723' : '#fff'; c.fillText(t, m[0], m[1] - 10); } };
     } else for(const p of parts) line(p, lw, e.lift ? LIFT_STROKE : ל.DIFF_COLOR[e.x.d] || '#555');
     c.setLineDash([]); }
   if(o.marks) for(const id of o.marks){ const e = ELBY.get(id); if(e){ line(e.pts, lw + 4, PLAN_GLOW); } }
@@ -2196,12 +2199,21 @@ function requestDraw(v, on){ if(v.raf) return; v.raf = requestAnimationFrame(() 
 
 /* --- המסך הראשי של המפה --- */
 let mapTab = 'map', mapSel = null, popKind = null, popData = null, mapPoint = null, replay = null;
+/** שיפוע בצבעים לתוכנית שנפתחה (8.12.2026). שמור לכל תוכנית מחושבת */
+const SLOPE_CACHE = new WeakMap();
+const planSlopes = pc => { if(!SLOPE_CACHE.has(pc)) SLOPE_CACHE.set(pc, ל.routeSlopes(G, pc.edges)); return SLOPE_CACHE.get(pc); };
+/** מקרא: חמשת הצבעים, ומה הכי תלול */
+function slopeLegend(sum, dirKnown){
+  const st = ל.SLOPE_STEPS, rng = i => i === 0 ? 'עד ' + st[0] + '%' : i === st.length ? st[i - 1] + '%+' : st[i - 1] + '–' + st[i] + '%';
+  const top = sum && sum.n ? (dirKnown ? [sum.up >= 5 ? `עלייה עד <b>${bdi(sum.up + '%')}</b>` : '', sum.down ? `ירידה עד <b>${bdi(sum.down + '%')}</b>` : ''] : [`הכי תלול <b>${bdi(Math.max(sum.up, sum.down) + '%')}</b>`]).filter(Boolean).join(' · ') : '';
+  return `<div class="slope-leg"><div>📐 שיפוע${top ? ': ' + top : ''} <span class="muted">(בקירוב, ממודל גובה)</span></div><div class="sl-row">${ל.SLOPE_NAMES.map((n, i) => `<span><i style="background:${ל.SLOPE_COLORS[i]}"></i>${n} <small>${rng(i)}</small></span>`).join('')}</div></div>`;
+}
 const mapOpts = () => {
   const plan = mapTab !== 'map' ? live(D.plans).find(p => p.id === mapTab) : null;
   const pc = plan ? planCompiled(plan) : null;
   return {
     pois: true, sel: mapSel, point: mapPoint, pick: meetPick, meet: meetPick ? null : ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt}), friends: friendsLive(),
-    route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, done: NAV ? NAV.st.done : null, doneK: NAV ? NAV.st.doneK || [] : null,
+    route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, slope: !NAV && pc ? planSlopes(pc) : null, done: NAV ? NAV.st.done : null, doneK: NAV ? NAV.st.doneK || [] : null,
     tiers: NAV && NAV.view ? ל.navTiers(G, NAV.compiled.edges, NAV.view.k, NAV.view.along) : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
   };
@@ -2313,7 +2325,7 @@ function popHtml(){
     return `<h3>${diffBadge(x)} ${esc(ל.elName(x))}</h3>${he ? `<div class="he">${esc(he)}</div>` : ''}
       <div class="row">${x.t ? `<span>${esc(ל.LIFT_NAME[x.t] || 'רכבל')}</span>` : `<span>${esc(ל.DIFF_NAME[x.d] || '')}</span>`}<span>📏 <b>${bdi(km(x.len || 0) + ' ק״מ')}</b></span>
         ${drop ? `<span>${x.t ? '↑' : '↓'} <b>${bdi(Math.abs(drop) + ' מ׳')}</b></span>` : ''}${x.dur ? `<span>⏱ <b>${bdi(Math.round(x.dur) + ' דק׳')}</b></span>` : ''}<span>${esc(area)}</span></div>
-      ${(() => { const sp = !x.t && slopeOf(x.id); return sp ? `<div class="row slope"><span>📐 שיפוע ממוצע <b>${bdi(sp.avg + '%')}</b></span><span>הכי תלול <b style="color:${ל.DIFF_COLOR[x.d] || 'inherit'}">${bdi(sp.max + '%')}</b> (${ל.slopeName(sp.max)})</span><span class="muted">בקירוב, ממודל גובה</span></div>` : ''; })()}
+      ${(() => { const sp = !x.t && slopeOf(x.id); return sp ? slopeLegend({up: Math.max(0, ...sp.segs.map(q => -q.pct)), down: Math.max(0, ...sp.segs.map(q => q.pct)), n: sp.segs.length}, true) : ''; })()}
       ${x.t && x.e ? `<div class="row"><span>⬆ עולה מ-<b>${bdi(Math.round(x.e[0]) + ' מ׳')}</b> ל-<b>${bdi(Math.round(x.e[1]) + ' מ׳')}</b></span>${x.both ? '<span>↕ אפשר גם לרדת בו</span>' : ''}</div>` : ''}
       ${(() => { const r = !x.t && ל.routeRecords(allRuns()).find(q => q.key === x.id); const one = !x.t && allRuns().filter(q => q.el === x.id && q.els?.length <= 1);
         return r ? `<div class="row">🏆 השיא שלי: <b>${mmss(r.best.sec * 1000)}</b> · ${r.n} פעמים</div>` : one && one.length ? `<div class="row">⛷️ גלשתי פעם אחת: ${mmss(one[0].sec * 1000)}</div>` : ''; })()}
@@ -2374,6 +2386,7 @@ function popHtml(){
     const s = ל.planSummary(G, p, ropts()), comp = todayCompletion(p);
     return `<h3>${s.loop ? '🔄' : '🗺️'} ${esc(p.name)}</h3><div class="he">${esc(s.area)}${s.loop ? ' · מסלול מעגלי' : ''}${p.day ? ' · ' + esc(dayLetter(p.day)) : ''}</div>
       <div class="row"><span>📏 <b>${bdi(km(s.dist) + ' ק״מ')}</b></span><span>↓ <b>${bdi(s.down.toLocaleString() + ' מ׳')}</b></span><span>⏱ <b>${bdi(Math.round(s.sec / 60) + ' דק׳')}</b></span><span>${s.lifts} רכבלים · ${s.pistes} מסלולים</span></div>
+      ${(() => { const sl = planSlopes(planCompiled(p)); return sl.some(q => q.pct != null) ? slopeLegend(ל.slopeSum(sl), true) : ''; })()}
       ${s.problems.length ? `<div class="alert">⚠️ ${esc(s.problems[0].text)}</div>` : ''}${s.superski && pref('pass') === 'local' ? '<div class="alert soon">🎫 חלק מהתוכנית דורש Dolomiti Superski</div>' : ''}
       ${comp ? `<div class="row">היום בוצע <b>${Math.round(comp.pct * 100)}%</b>${comp.done ? ' ✓' : ''}</div>` : ''}
       <div class="btns"><button class="btn primary" type="button" data-pop="navplan"${s.valid ? '' : ' disabled'}>▶ התחלת ניווט</button><button class="btn" type="button" data-pop="editplan">✏️ עריכה</button></div>`;

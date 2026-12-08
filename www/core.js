@@ -1111,6 +1111,51 @@ function slopeProfile(x) {
   if (tot < 100) return null;   // קצר מדי: ברזולוציה של 90 מ׳ זה רעש
   return {avg: tot ? Math.round((el[0] - el[el.length - 1]) / tot * 100) : 0, max: Math.max(0, ...segs.map(s => s.pct)), segs};
 }
+/* --- שיפוע בצבעים (בקשת נדב 8.12.2026): בתוכנית שפותחים ובקו שבוחרים. לא בזמן ניווט ולא במפה הכללית.
+   חמש דרגות לפי השיפוע (בלי סימן). סקי: דרגות של מסלולי סקי --- */
+const SLOPE_STEPS = [10, 20, 30, 40], SLOPE_COLORS = ['#FFE0B2', '#FFB74D', '#FB8C00', '#E64A19', '#7F1D1D'];   // סולם אחד, מבהיר לכהה: כתום, שאין במפה (צהוב = רכבל, סגול = תוכנית)
+const SLOPE_NAMES = ['מישורי', 'קל', 'בינוני', 'תלול', 'תלול מאוד'];
+function slopeBand(pct) { const a = Math.abs(pct); let i = 0; while (i < SLOPE_STEPS.length && a >= SLOPE_STEPS[i]) i++; return i; }
+/** גובה בנקודה על קו, מפרופיל הגובה שלו (אותן נקודות דגימה כמו slopeProfile). אין גובה: null */
+function elevOn(x, p) {
+  if (!x || !x.g || x.g.length < 2) return null;
+  if (!x._z) {
+    const n = x.g.length, idx = n <= 12 ? x.g.map((_, i) => i) : Array.from({length: 12}, (_, i) => Math.round(i * (n - 1) / 11));
+    const z = x.p && x.p.length === idx.length ? x.p : x.e ? [x.e[0], x.e[1]] : null, at = z === x.p ? idx : [0, n - 1];
+    let acc = 0, k = 0; const al = [];
+    for (let i = 0; i < n && z; i++) { if (i) acc += dist(x.g[i - 1], x.g[i]); if (i === at[k]) { al.push(acc); k++; } }
+    x._z = z ? {al, z} : {none: true};
+  }
+  if (x._z.none) return null;
+  const a = nearOnLine(x.g, p[0], p[1]).along, {al, z} = x._z;
+  let k = 0; while (k < al.length - 2 && al[k + 1] < a) k++;
+  const f = al[k + 1] > al[k] ? clamp((a - al[k]) / (al[k + 1] - al[k]), 0, 1) : 0;
+  return z[k] + (z[k + 1] - z[k]) * f;
+}
+/** שיפוע לאורך מסלול (רשימת קשתות), בכיוון הנסיעה: קטעים של בערך step מ׳ {g, len, pct}. חיובי = עלייה. רכבל/הליכה: pct null */
+function routeSlopes(G, eids, step) {
+  step = step || 120;
+  const out = []; let cur = null;
+  const close = () => { if (cur && cur.g.length > 1) { cur.pct = !cur.flat && cur.z0 != null && cur.z1 != null && cur.len >= 30 ? Math.round((cur.z1 - cur.z0) / cur.len * 1000) / 10 : null; out.push(cur); } cur = null; };
+  for (const i of eids || []) {
+    const e = G.edges[i], x = e.el && G.el(e.el), flat = !x || !!x.t || e.kind !== 'piste';
+    if (cur && cur.flat !== flat) close();
+    e.g.forEach((p, k) => {
+      if (!cur) { cur = {g: [p], len: 0, flat, z0: flat ? null : elevOn(x, p), z1: null}; return; }
+      if (k === 0) return;
+      cur.len += dist(cur.g[cur.g.length - 1], p); cur.g.push(p);
+      if (!flat) cur.z1 = elevOn(x, p);
+      if (cur.len >= step) { const last = p, z = cur.z1; close(); cur = {g: [last], len: 0, flat, z0: z, z1: null}; }
+    });
+  }
+  if (cur && cur.len >= 30) close();
+  return out;
+}
+/** תקציר: העלייה והירידה התלולות ביותר (אחוזים, מקטעים של step) */
+function slopeSum(segs) {
+  const v = segs.filter(s => s.pct != null && s.len >= 60).map(s => s.pct);
+  return {up: Math.max(0, ...v), down: Math.max(0, ...v.map(x => -x)), n: v.length};
+}
 /** כמה בולט קטע לפי השיפוע שלו: 0 (מישורי) עד 1 (40% ומעלה). המסלול נשאר בצבע הרמה שלו, ורק העוצמה והעובי משתנים */
 const slopeLevel = pct => clamp((pct - 5) / 35, 0, 1);
 /** שם לשיפוע: עדין, בינוני, תלול, תלול מאוד */
@@ -2102,6 +2147,6 @@ return {
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
   planEl, planRange, planRangeStr, pointNode, planDragEnd, clockToMs, trimPoints, dayTrim, planTap, routeTo, planProgress, routePoints, poiKinds,
-  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
+  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, SLOPE_STEPS, SLOPE_COLORS, SLOPE_NAMES, slopeBand, elevOn, routeSlopes, slopeSum, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });
