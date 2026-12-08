@@ -333,6 +333,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 .nav-bot .t{flex:1;min-width:0}.nav-bot .t b{font-size:20px}.nav-bot .t div{font-size:13px;opacity:.7;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .nav-bot .pg{height:5px;background:#e3e7ee;border-radius:3px;overflow:hidden;margin-top:5px;opacity:1}.nav-bot .pg i{display:block;height:100%;background:#C026D3}
 .nav-bot .stop{width:58px;height:58px;border-radius:50%;border:0;background:#FB8C00;box-shadow:0 2px 8px #0004;flex:none;display:flex;align-items:center;justify-content:center}
+.nav-bot .snd{width:46px;height:46px;border-radius:50%;border:0;background:rgba(127,127,127,.15);font-size:22px;flex:none}
 .ico-pause{display:inline-block;width:18px;height:20px;border-left:6px solid #fff;border-right:6px solid #fff;box-sizing:border-box}
 .ico-stop{display:inline-block;width:18px;height:18px;border-radius:3px;background:#fff}
 .ico-arrow{display:inline-block;width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
@@ -344,6 +345,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 .nav-pause h3{margin:0 0 4px;font-size:20px}.nav-pause p{margin:0 0 12px;opacity:.7;font-size:14px}
 .nav-pause button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:14px;padding:15px;font:700 18px Rubik,sans-serif;margin-top:10px;color:#fff}
 .nb-go{background:#2f80ed}.nb-end{background:#E53935}
+.rowdel{border:0;background:none;font-size:18px;padding:4px 6px;cursor:pointer;opacity:.75}
 </style>
 </head>
 <body>
@@ -486,7 +488,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 <dialog id="dlg-crop" aria-label="גזירת תמונה"><div class="dlg"><h2>✂️ מה ייכנס לעיגול</h2>
   <div class="note" style="margin-top:-6px">גוררים את התמונה, מגדילים בשתי אצבעות או בפס</div>
   <div class="crop-box"><canvas id="crop-cv" width="600" height="600"></canvas></div>
-  <input type="range" dir="ltr" id="crop-z" min="1" max="4" step="0.01" value="1" aria-label="הגדלה">
+  <input type="range" dir="ltr" id="crop-z" min="0.5" max="5" step="0.01" value="1" aria-label="הגדלה">
   <div class="btns"><button class="btn" type="button" id="crop-rot" aria-label="סיבוב ברבע">⟳ סיבוב</button><button class="btn" type="button" id="crop-cancel">ביטול</button><button class="btn primary" type="button" id="crop-ok">✓ שמירה</button></div></div></dialog>
 <dialog id="dlg-prof" aria-label="הפרופיל שלי"><div class="dlg"><h2>👤 הפרופיל שלי</h2>
   <div class="prof-top"><span id="prof-av"></span><div class="btns" style="flex-direction:column;align-items:stretch">
@@ -506,7 +508,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 20;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 21;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1015,14 +1017,16 @@ function pickPhoto(){
   });
 }
 /** חלון הגזירה: גרירה, צביטה או פס. שומר תמונה של 128 פיקסלים (עולה לקבוצה) ואת המקור (נשאר בטלפון) */
+/** ציור הגזירה: התמונה כולה במקום ובגודל הנכונים, ומה שמחוץ לה לבן (כך אפשר לצאת מהגבולות) */
+function cropPaint(x, img, W, H, r, n){ const k = n / r.s; x.fillStyle = '#fff'; x.fillRect(0, 0, n, n); x.drawImage(img, -r.sx * k, -r.sy * k, W * k, H * k); }
 function cropPhoto(src, fresh){
   return new Promise(async res => {
     let img = await loadImg(src), W = img.naturalWidth, H = img.naturalHeight;
     const cv = $('crop-cv'), x = cv.getContext('2d'), dlg = $('dlg-crop');
     const st = fresh ? {z: 1, fx: .5, fy: .5} : Object.assign({z: 1, fx: .5, fy: .5}, storeJson(PHOTO_SRC + '-גזירה', null) || {});
     const draw = () => {
-      const r = ל.cropRect(W, H, st.z, st.fx, st.fy); st.fx = (r.sx + r.s / 2) / W; st.fy = (r.sy + r.s / 2) / H;
-      x.clearRect(0, 0, 600, 600); x.drawImage(img, r.sx, r.sy, r.s, r.s, 0, 0, 600, 600);
+      const r = ל.cropFree(W, H, st.z, st.fx, st.fy); st.fx = r.fx; st.fy = r.fy; st.z = r.z;
+      cropPaint(x, img, W, H, r, 600);
       x.fillStyle = 'rgba(0,0,0,.55)'; x.beginPath(); x.rect(0, 0, 600, 600); x.moveTo(590, 300); x.arc(300, 300, 290, 0, Math.PI * 2); x.fill('evenodd');
       x.strokeStyle = '#fff'; x.lineWidth = 4; x.beginPath(); x.arc(300, 300, 290, 0, Math.PI * 2); x.stroke();
       $('crop-z').value = st.z;
@@ -1032,18 +1036,18 @@ function cropPhoto(src, fresh){
     cv.onpointermove = e => {
       if(!pts.has(e.pointerId)) return;
       const p = pts.get(e.pointerId), dx = e.clientX - p[0], dy = e.clientY - p[1]; pts.set(e.pointerId, [e.clientX, e.clientY]);
-      if(pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; st.z = ל.clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, 1, 4); }
+      if(pts.size === 2 && pinch){ const [a, b] = [...pts.values()]; st.z = ל.clamp(pinch.z * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d, .5, 5); }
       else if(pts.size === 1){ const box = cv.getBoundingClientRect(), s = Math.min(W, H) / st.z; st.fx -= dx / box.width * s / W; st.fy -= dy / box.height * s / H; }
       draw();
     };
     cv.onpointerup = cv.onpointercancel = e => { pts.delete(e.pointerId); if(pts.size < 2) pinch = null; };
-    cv.onwheel = e => { e.preventDefault(); st.z = ל.clamp(st.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), 1, 4); draw(); };
+    cv.onwheel = e => { e.preventDefault(); st.z = ל.clamp(st.z * (e.deltaY < 0 ? 1.1 : 1 / 1.1), .5, 5); draw(); };
     $('crop-z').oninput = () => { st.z = +$('crop-z').value; draw(); };
     const done = ok => {
       dlg.close();
       if(ok){
-        const r = ל.cropRect(W, H, st.z, st.fx, st.fy), out = document.createElement('canvas'); out.width = out.height = 128;
-        out.getContext('2d').drawImage(img, r.sx, r.sy, r.s, r.s, 0, 0, 128, 128);
+        const r = ל.cropFree(W, H, st.z, st.fx, st.fy), out = document.createElement('canvas'); out.width = out.height = 128;
+        cropPaint(out.getContext('2d'), img, W, H, r, 128);
         store(PHOTO_KEY, out.toDataURL('image/jpeg', .82)); store(PHOTO_SRC, src); store(PHOTO_SRC + '-גזירה', JSON.stringify({z: st.z, fx: st.fx, fy: st.fy}));
         profileSync(); renderAll(); mapDraw(); if($('dlg-prof').open) profRender();
         toast('✓ התמונה נשמרה' + (clActive() ? '. החברים יראו אותך איתה במפה' : ''));
@@ -1603,7 +1607,7 @@ function afterChangeNative(){ if(NATIVE) nativeSchedule(); }
 function speak(text){
   if(!text || !pref('voice')) return;
   if(NATIVE){ NPhone.speak({text}).catch(() => {}); return; }
-  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
 
 /* =====================================================================
@@ -2670,11 +2674,13 @@ function renderNav(){
   card.innerHTML = h; card.classList.toggle('off', off); card.hidden = NAV.paused || !h;
   const pct = v ? Math.round(v.progress * 100) : 0;
   bot.innerHTML = `<div class="t"><b>${v ? esc(ל.durText(v.etaSec * 1000)) : '…'}</b>${v ? ' · ' + bdi(km(Math.max(0, v.total - v.doneLen)) + ' ק״מ') : ''}<div>${bdi(pct + '%')} · ${esc(NAV.name)}</div><div class="pg"><i style="width:${pct}%"></i></div></div>`
+    + `<button type="button" class="snd" data-navsnd="1" aria-label="${pref('voice') ? 'השתקת הקול' : 'הפעלת הקול'}">${pref('voice') ? '🔊' : '🔇'}</button>`
     + `<button type="button" class="stop" data-navpause="1" aria-label="השהיה"><span class="ico-pause"></span></button>`;
   bot.hidden = NAV.paused;
   northUi();
 }
-$('nav-bot').onclick = e => { if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; FOLLOW = false; navigator.vibrate?.(40); renderNav(); } };
+$('nav-bot').onclick = e => { if(e.target.closest('[data-navsnd]')){ setPref('voice', !pref('voice')).then(() => { renderNav(); toast(pref('voice') ? '🔊 הקול פועל' : '🔇 הקול כבוי'); }); return; }
+  if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; FOLLOW = false; navigator.vibrate?.(40); renderNav(); } };
 $('nav-pause').onclick = e => {
   if(e.target.closest('[data-navend]')){ sure('לסיים את הניווט?', 'סיום הניווט', {no: 'ביטול'}).then(ok => { if(ok){ navStop(); toast('🏁 הניווט הסתיים'); } }); return; }   // אישור לפני סיום (8.12.2026)
   if(e.target.closest('[data-navgo]') && NAV){ NAV.paused = false; FOLLOW = true; renderNav(); followApply(); }
@@ -3315,8 +3321,8 @@ function histHtml(){
         return `<li data-seg="${i}" class="${sg.fixed ? 'fixed' : ''}"><span class="tm">${esc(clockAt(sg.t0))}</span><span class="ic">${KIND_IC[sg.k] || '•'}</span><span>${esc(ל.KIND_HE[sg.k] || '')}${x ? ' · ' + esc(ל.elName(x)) : ''}</span><span class="x">${esc(ל.durText(sg.t1 - sg.t0))}</span></li>`; }).join('')}</ul>` : ''}</div>`;
   }
   const hist = days.slice().reverse().map(d => { const s = SUM[d].stats, p = live(D.plans).find(x => x.day === d);
-    return `<tr class="click" data-hday="${d}"><td><b>${esc(dayLetter(d))}</b><br><small class="muted">${esc(dayShort(d))}</small></td><td>${p ? '🗺️ ' + esc(p.name) + (comp[p.id]?.done ? ' ✓' : '') : '⛷️ גלישה חופשית'}</td><td>${bdi(km(s.dist.ski) + ' ק״מ')}</td><td>${hm(s.time.ski)}</td></tr>`; }).join('');
-  if(hist) h += `<div class="card"><h2>🕘 היסטוריית פעילויות</h2><table class="tbl"><tr><th>יום</th><th>מה</th><th>מרחק</th><th>גלישה</th></tr>${hist}</table></div>`;
+    return `<tr class="click" data-hday="${d}"><td><b>${esc(dayLetter(d))}</b><br><small class="muted">${esc(dayShort(d))}</small></td><td>${p ? '🗺️ ' + esc(p.name) + (comp[p.id]?.done ? ' ✓' : '') : '⛷️ גלישה חופשית'}</td><td>${bdi(km(s.dist.ski) + ' ק״מ')}</td><td>${hm(s.time.ski)}</td><td><button type="button" class="rowdel" data-daydel="${d}" aria-label="מחיקת היום">🗑</button></td></tr>`; }).join('');
+  if(hist) h += `<div class="card"><h2>🕘 היסטוריית פעילויות</h2><table class="tbl"><tr><th>יום</th><th>מה</th><th>מרחק</th><th>גלישה</th><th></th></tr>${hist}</table></div>`;
   else h += '<div class="card empty">ימי הגלישה יופיעו כאן אחרי ההקלטה הראשונה</div>';
   return h;
 }

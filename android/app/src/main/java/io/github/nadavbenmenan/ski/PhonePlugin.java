@@ -323,15 +323,7 @@ public class PhonePlugin extends Plugin {
     android.speech.tts.TextToSpeech tts; boolean ttsReady = false; String ttsPending = null;
     @PluginMethod
     public void speak(PluginCall call) {
-        String text = call.getString("text", "");
-        if (tts == null) {
-            ttsPending = text;
-            tts = new android.speech.tts.TextToSpeech(getContext(), st -> {
-                ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS;
-                if (ttsReady) { tts.setLanguage(new java.util.Locale("he", "IL")); if (ttsPending != null) tts.speak(ttsPending, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "s"); ttsPending = null; }
-            });
-        } else if (ttsReady) tts.speak(text, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "s");
-        else ttsPending = text;
+        Speech.say(getContext(), call.getString("text", ""));   // קצב רגיל, ניקוד, בלי לעצור מוזיקה (8.12.2026)
         call.resolve();
     }
 

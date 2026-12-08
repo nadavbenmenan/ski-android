@@ -147,8 +147,7 @@ public class LocationService extends Service {
                     .setContentIntent(openApp()).setAutoCancel(true).build());
         } else nm.cancel(NAV_ID);
         if (!voice) return;   // מילה אחת (בקשת נדב 8.12.2026)
-        if (tts == null) tts = new android.speech.tts.TextToSpeech(this, st -> { ttsReady = st == android.speech.tts.TextToSpeech.SUCCESS; if (ttsReady) { tts.setLanguage(new Locale("he", "IL")); tts.speak(w, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n"); } });
-        else if (ttsReady) tts.speak(w, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "n");
+        Speech.say(this, w);   // קצב רגיל, ניקוד, בלי לעצור מוזיקה (8.12.2026)
     }
 
     void request(long ms) {

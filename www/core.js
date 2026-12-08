@@ -2041,7 +2041,7 @@ const SKI_PREFS = [
   {k: 'shareBattery', label: 'שיתוף סוללה עם הקבוצה', type: 'toggle', def: false},
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
   // קול (בקשת נדב 8.12.2026): אפשר לכבות הכול, ומה שנאמר הוא מילה אחת
-  {k: 'voice', label: '🔊 קול (מילה אחת: ניווט, סטייה, חזרה, הגעת, שיא)', type: 'toggle', def: true},
+  {k: 'voice', label: '🔊 קול: מילה אחת (ניווט, סטייה, חזרה, הגעת, שיא). כבוי = שקט לגמרי. המוזיקה רק מונמכת לרגע', type: 'toggle', def: true},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
   // נקודות במפה מ-OSM (בקשת נדב 8.12.2026): אוכל, שירותים ומים. מזום 14
@@ -2196,6 +2196,13 @@ function cropRect(w, h, z, fx, fy) {
   const s = Math.min(w, h) / Math.max(1, z || 1);
   return {sx: Math.round(clamp((fx ?? .5) * w - s / 2, 0, w - s)), sy: Math.round(clamp((fy ?? .5) * h - s / 2, 0, h - s)), s: Math.round(s)};
 }
+/** גזירה חופשית (בקשת נדב 8.12.2026: "לא נותן לצאת מגבולות התמונה"): הגדלה מ-0.5 (התמונה קטנה מהעיגול) עד 5,
+    והמרכז זז עד קצה התמונה, כך שאפשר לשים את הפנים בפינה. מה שמחוץ לתמונה נצבע לבן. {sx, sy, s, fx, fy, z} */
+function cropFree(w, h, z, fx, fy) {
+  z = clamp(z || 1, .5, 5); fx = clamp(fx ?? .5, 0, 1); fy = clamp(fy ?? .5, 0, 1);
+  const s = Math.min(w, h) / z;
+  return {sx: fx * w - s / 2, sy: fy * h - s / 2, s, fx, fy, z};
+}
 function squareCrop(w, h) {
   const s = Math.min(w, h);
   return {sx: Math.round((w - s) / 2), sy: Math.round((h - s) / 2), s};
@@ -2217,6 +2224,6 @@ return {
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
   planEl, planRange, planRangeStr, pointNode, planDragEnd, clockToMs, trimPoints, dayTrim, planTap, routeTo, planProgress, routePoints, poiKinds,
-  cropRect, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, bearing, turnDelta, edgeLine, pointAlong, turnDir, navManeuvers, navNext, routeHeading, headingOf, SLOPE_STEPS, SLOPE_COLORS, SLOPE_NAMES, slopeBand, elevOn, routeSlopes, slopeSum, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
+  cropRect, cropFree, splitLine, navTiers, slopeProfile, slopeLevel, slopeName, bearing, turnDelta, edgeLine, pointAlong, turnDir, navManeuvers, navNext, routeHeading, headingOf, SLOPE_STEPS, SLOPE_COLORS, SLOPE_NAMES, slopeBand, elevOn, routeSlopes, slopeSum, isLinkEdge, linkReach, planSuggest, routeRecords, newRecord, squareCrop,
 };
 });
