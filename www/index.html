@@ -235,6 +235,8 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 .opts button{border:1px solid var(--line);background:var(--card);border-radius:10px;padding:7px 11px;font-size:13px}
 .opts button.on{background:var(--accent);border-color:var(--accent);color:#fff}
 .field{margin:8px 0}
+.vol-row{display:flex;align-items:center;gap:8px}.vol-row input[type=range]{flex:1;accent-color:var(--accent,#2f80ed);height:28px}.vol-row .vs{font-size:18px}.vol-row .btn{min-width:44px}
+.muted-f .vol-row input{opacity:.4}
 .field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
 .pf-back{border:0;background:none;color:var(--accent);font-weight:600;padding:14px 0 6px;display:block}
 .cl-req{display:flex;gap:8px;align-items:center;background:#FFF4DC;border-radius:12px;padding:8px 10px;margin:6px 0}
@@ -508,7 +510,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 21;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 22;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1607,7 +1609,9 @@ function afterChangeNative(){ if(NATIVE) nativeSchedule(); }
 function speak(text){
   if(!text || !pref('voice')) return;
   if(NATIVE){ NPhone.speak({text}).catch(() => {}); return; }
-  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.rate = 1.15; speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
+  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.rate = 1.15; u.volume = ל.voiceVolume(pref('voiceVol')); u.pitch = +pref('voicePitch') || 1;
+    const vc = pref('voicePick') && speechSynthesis.getVoices().find(x => x.name === pref('voicePick')); if(vc) u.voice = vc;
+    speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
 
 /* =====================================================================
@@ -3552,7 +3556,7 @@ var pfPage = null;
 const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר כשמחזיקים פעילות, קובץ או תוכנית', true],
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
-const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'voice', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
+const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'voice', 'voiceVol', 'voicePitch', 'voicePick', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
   liftClose: 'מתי הרכבלים נסגרים. לפיה מחושבת התראת החזרה', returnAlerts: 'התראה כשצריך להתחיל לחזור לרכבל 83 (לפי המיקום וסיום הגלישה בלו״ז)',
   offRoute: 'רטט והקראה כשסוטים מתוכנית או ממסלול ניווט', track: 'בימי הטיול ההקלטה מתחילה לבד בפתיחה (06:00–19:00). עצירה ידנית תקפה עד מחר',
@@ -3579,8 +3583,33 @@ function pfShow(){
 function pfGo(k){ pfPage = k; scrollTo(0, 0); renderPrefs(); }
 $('pf-menu').onclick = e => { if(e.target.closest('[data-prof]')) return openProfile(); const b = e.target.closest('[data-pg]'); if(b) pfGo(b.dataset.pg); };
 $('pf-back').onclick = () => pfGo(null);
+/* --- קול (בקשת נדב 9.12.2026): עוצמה בעשרה שלבים, סוג קול מהטלפון, גובה. השתקה: 🔇 ליד המחוון --- */
+let VOICES = null;
+async function voicesLoad(){
+  if(VOICES) return VOICES;
+  try{
+    if(NATIVE){ const r = await NPhone.voices(); VOICES = (r?.voices || []).map(v => ({name: v.name, net: !!v.net})); }
+    else { let L = speechSynthesis.getVoices(); if(!L.length) await new Promise(ok => { speechSynthesis.onvoiceschanged = ok; setTimeout(ok, 1500); }); VOICES = speechSynthesis.getVoices().filter(v => /^(he|iw)/i.test(v.lang)).map(v => ({name: v.name, net: !v.localService})); }
+  }catch(e){ VOICES = []; }
+  if(pfPage === 'ski') renderPrefs();
+  return VOICES;
+}
+/** שם ברור לקול: "קול 1" וכו', בלי השם הטכני. רמז לפי השם (נשי/גברי) כשיש */
+const voiceLabel = (v, i) => `קול ${i + 1}` + (/female|אישה|-f\b|#female/i.test(v.name) ? ' (נשי)' : /male|גבר|-m\b|#male/i.test(v.name) ? ' (גברי)' : '') + (v.net ? ' · צריך אינטרנט' : '');
+/** שולחים לטלפון את ההגדרות, כדי שגם השירות ברקע (מסך כבוי) ידבר באותה עוצמה ובאותו קול */
+function voicePush(){ if(NATIVE) NPhone.voiceCfg?.({vol: +pref('voiceVol') || 7, voice: pref('voicePick') || '', pitch: +pref('voicePitch') || 1}).catch(() => {}); }
 function prefRow(k){
   const p = ל.SKI_PREFS.find(x => x.k === k), v = pref(k), note = p.note || SKI_NOTE[k] || '';
+  if(p.type === 'range') return `<div class="field vol-f${pref('voice') ? '' : ' muted-f'}"><label for="sp-${k}">${esc(p.label)}: <b id="sp-${k}-n">${pref('voice') ? bdi(v + '/10') : 'מושתק'}</b></label>
+    <div class="vol-row"><button type="button" class="btn" data-volmute="1" aria-label="${pref('voice') ? 'השתקה' : 'הפעלת הקול'}">${pref('voice') ? '🔇' : '🔊'}</button><span class="vs">🔈</span>
+    <input id="sp-${k}" type="range" data-sp="${k}" min="${p.min}" max="${p.max}" step="1" value="${esc(v)}" aria-label="${esc(p.label)}"><span class="vs">🔊</span></div>
+    <div class="note">1 = ממש לחישה, 10 = הכי חזק (ביחס לעוצמת המדיה בטלפון). משחררים ושומעים איך זה נשמע</div></div>`;
+  if(p.type === 'voice'){
+    if(!VOICES){ voicesLoad(); return `<div class="field"><label>${esc(p.label)}</label><div class="note">טוען את הקולות שבטלפון…</div></div>`; }
+    return `<div class="field"><label for="sp-${k}">${esc(p.label)}</label><select id="sp-${k}" data-sp="${k}"><option value="">רגיל (של הטלפון)</option>${VOICES.map((x, i) => `<option value="${esc(x.name)}"${x.name === v ? ' selected' : ''}>${esc(voiceLabel(x, i))}</option>`).join('')}</select>
+      <div class="note">${VOICES.length > 1 ? 'הקולות בעברית שמותקנים בטלפון' : 'בטלפון מותקן קול אחד בעברית. עוד קולות: הגדרות הטלפון ← נגישות ← המרת טקסט לדיבור'}. "גובה הקול" משנה כל קול</div>
+      <div class="btns"><button class="btn" type="button" data-saytest="1">🗣️ בדיקה</button></div></div>`;
+  }
   if(p.type === 'toggle') return `<label><span>${esc(p.label)}${note ? `<small>${esc(note)}</small>` : ''}</span><input type="checkbox" data-sp="${k}"${v ? ' checked' : ''}></label>`;
   if(p.type === 'choice') return `<div class="field"><label>${esc(p.label)}</label><div class="opts">${p.options.map(([o, n]) => `<button type="button" data-sp="${k}" data-v="${esc(o)}" class="${String(v) === String(o) ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>${note ? `<div class="note">${esc(note)}</div>` : ''}</div>`;
   return `<div class="field"><label for="sp-${k}">${esc(p.label)}</label><input id="sp-${k}" data-sp="${k}" type="${p.type === 'time' ? 'time' : 'number'}" value="${esc(v)}"${p.min != null ? ` min="${p.min}" max="${p.max}"` : ''} inputmode="numeric">${note ? `<div class="note">${esc(note)}</div>` : ''}</div>`;
@@ -3689,6 +3718,8 @@ async function setPref(k, v, el){
   if(k === 'shareLoc' && !v && clActive() && CL.user) grpPut('loc', {id: CL.user.uid, uid: CL.user.uid, deleted: true});
   if(k === 'mapStyle' || k.startsWith('poi')) mapDraw();
   if(k === 'voice') trackPush();
+  if(['voiceVol', 'voicePitch', 'voicePick'].includes(k)) voicePush();
+  if(k === 'voicePitch') setTimeout(() => speak('בדיקה'), 50);
   planCache.clear(); renderPrefs();
 }
 $('scr-prefs').addEventListener('change', e => {
@@ -3696,9 +3727,13 @@ $('scr-prefs').addEventListener('change', e => {
   const p = ל.SKI_PREFS.find(y => y.k === x.dataset.sp);
   if(x.type === 'checkbox') return setPref(p.k, x.checked, x);
   if(p.type === 'time'){ if(ל.validTime(x.value)) setPref(p.k, x.value); return; }
+  if(p.type === 'range'){ const n = Math.max(p.min, Math.min(p.max, Math.round(+x.value))); if(isFinite(n)) setPref(p.k, n).then(() => speak('בדיקה')); return; }
+  if(p.type === 'voice'){ setPref(p.k, x.value).then(() => speak('בדיקה')); return; }
   if(p.type === 'number'){ const n = Math.max(p.min ?? 0, Math.min(p.max ?? 999, Math.round(+x.value))); if(isFinite(n)) setPref(p.k, n); }
 });
 $('scr-prefs').addEventListener('click', e => {
+  if(e.target.closest('[data-volmute]')){ setPref('voice', !pref('voice')).then(() => { if(pref('voice')) speak('בדיקה'); toast(pref('voice') ? '🔊 הקול פועל' : '🔇 הקול מושתק'); }); return; }
+  if(e.target.closest('[data-saytest]')){ if(!pref('voice')) toast('הקול מושתק (🔇 ליד העוצמה)'); speak('בדיקה'); return; }
   const x = e.target.closest('button[data-sp]'); if(!x) return;
   const p = ל.SKI_PREFS.find(y => y.k === x.dataset.sp);
   setPref(p.k, typeof p.def === 'number' ? +x.dataset.v : x.dataset.v);
@@ -3728,6 +3763,9 @@ if(NEW_USER) onboard();
 nativeInit();
 recAuto().then(navRestore);   // ניווט שהיה פעיל כשהאפליקציה נסגרה (8.12.2026)
 setTimeout(() => wxLoad(), 1200);
+// מחוון העוצמה: המספר מתעדכן תוך כדי גרירה
+$('scr-prefs').addEventListener('input', e => { const x = e.target.closest('input[type=range][data-sp]'); if(x && $('sp-' + x.dataset.sp + '-n')) $('sp-' + x.dataset.sp + '-n').textContent = x.value + '/10'; });
+setTimeout(voicePush, 800);
 if(LOCAL){
   updBadge(); setTimeout(() => checkUpdate(), 2500); backupDaily();
   document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden'){ mirrorNow(); return; } checkUpdate(); backupDaily(); wxLoad(); });

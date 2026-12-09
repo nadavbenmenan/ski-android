@@ -2042,6 +2042,10 @@ const SKI_PREFS = [
   {k: 'shareStats', label: 'שיתוף נתוני גלישה עם הקבוצה', type: 'toggle', def: true},
   // קול (בקשת נדב 8.12.2026): אפשר לכבות הכול, ומה שנאמר הוא מילה אחת
   {k: 'voice', label: '🔊 קול: מילה אחת (ניווט, סטייה, חזרה, הגעת, שיא). כבוי = שקט לגמרי. המוזיקה רק מונמכת לרגע', type: 'toggle', def: true},
+  // עוצמה, סוג קול וגובה (בקשת נדב 9.12.2026). עוצמה: 10 שלבים, מלחישה עד חזק. השתקה: 🔇 ליד המחוון
+  {k: 'voiceVol', label: '🔉 עוצמת הקול', type: 'range', def: 7, min: 1, max: 10},
+  {k: 'voicePitch', label: 'גובה הקול', type: 'choice', def: '1', options: [['0.8', 'נמוך'], ['1', 'רגיל'], ['1.2', 'גבוה']]},
+  {k: 'voicePick', label: 'סוג הקול', type: 'voice', def: ''},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
   {k: 'warmBeep', label: 'צפצוף במעבר תרגיל', type: 'toggle', def: true},
   // נקודות במפה מ-OSM (בקשת נדב 8.12.2026): אוכל, שירותים ומים. מזום 14
@@ -2054,6 +2058,8 @@ const SKI_PREFS = [
 function poiKinds(config) {
   return new Set([['food', 'poiFood'], ['wc', 'poiWc'], ['water', 'poiWater']].filter(([, k]) => skiPref(config, k)).map(([x]) => x));
 }
+/** עוצמה לפי שלב 1–10: עקומה, כך ש-1 הוא ממש לחישה (3%) ו-10 מלא. אותה נוסחה כמו Speech.volume בטלפון */
+const voiceVolume = step => Math.pow(clamp(Math.round(+step || 7), 1, 10) / 10, 1.6);
 function skiPref(config, k) { if (k === 'mapStyle') return mapStyle(config); const p = SKI_PREFS.find(x => x.k === k); return config && config[k] != null ? config[k] : p ? p.def : undefined; }
 /** רמות עדכון (סוללה). GPS: כל כמה זמן דוגמים ומאיזה מרחק. share: מינימום שניות בין שליחות לחברים (בתנועה/בעמידה).
     בעמידה ממושכת (מעל 3 דקות, למשל בצהריים) ה-GPS מאט לבד. בחיסכון: מהירות שיא פחות מדויקת, וזיהוי רכבלים איטי יותר */
@@ -2220,7 +2226,7 @@ return {
   pointKmh, pointAt, replayAt, daySeries, timeSplit, SPEED_BANDS, speedColor, speedLines, sumStats, compareDays, shareStats, coverage, gpx, packTrack, unpackTrack, liveStatus,
   CL_COLS, QUICK_MSGS, LOC_RULE, locRuleFor, locShouldSend, locWritesPerDay, locReadsPerDay, locPayload, friendView, meetPoint, joinFriend, arrived, BOARD_METRICS, groupBoard, sumShared,
   plansSorted, planNew, planRename, planDuplicate, planMove, planRemove, mapTabs, planSummary, planCompletion,
-  WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, routeOpts, POWER, netAllowed, powerPlan,
+  WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, voiceVolume, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,
   DOC_CATS, DOC_MAX, DOC_MIME, docExt, docMime, docIsImage, docGuessCat, docTitle, docNew, docFileName, docsView, actDocs, sizeText,
   planEl, planRange, planRangeStr, pointNode, planDragEnd, clockToMs, trimPoints, dayTrim, planTap, routeTo, planProgress, routePoints, poiKinds,

@@ -327,6 +327,27 @@ public class PhonePlugin extends Plugin {
         call.resolve();
     }
 
+    /** הגדרות הקול (9.12.2026): vol 1–10, voice (שם קול בטלפון או ריק = ברירת מחדל), pitch */
+    @PluginMethod
+    public void voiceCfg(PluginCall call) {
+        Speech.config(getContext(), call.getInt("vol", 7), call.getString("voice", ""), call.getFloat("pitch", 1.0f));
+        call.resolve();
+    }
+    /** הקולות בעברית שבטלפון. מנוע ההקראה עולה בפעם הראשונה, ולכן מחכים לו עד 4 שניות */
+    @PluginMethod
+    public void voices(PluginCall call) {
+        Speech.warm(getContext());
+        final android.os.Handler h = new android.os.Handler(android.os.Looper.getMainLooper());
+        final long t0 = System.currentTimeMillis();
+        h.post(new Runnable() { public void run() {
+            java.util.List<String[]> v = Speech.voices();
+            if (v.isEmpty() && System.currentTimeMillis() - t0 < 4000) { h.postDelayed(this, 300); return; }
+            com.getcapacitor.JSArray a = new com.getcapacitor.JSArray();
+            for (String[] x : v) { JSObject o = new JSObject(); o.put("name", x[0]); o.put("net", "1".equals(x[1])); o.put("q", Integer.parseInt(x[2])); a.put(o); }
+            JSObject r = new JSObject(); r.put("voices", a); call.resolve(r);
+        }});
+    }
+
     /** אחוז סוללה (נשלח לחברים רק באישור) */
     @PluginMethod
     public void battery(PluginCall call) {
