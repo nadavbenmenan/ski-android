@@ -330,7 +330,7 @@ public class PhonePlugin extends Plugin {
     /** הגדרות הקול (9.12.2026): vol 1–10, voice (שם קול בטלפון או ריק = ברירת מחדל), pitch */
     @PluginMethod
     public void voiceCfg(PluginCall call) {
-        Speech.config(getContext(), call.getInt("vol", 7), call.getString("voice", ""), call.getFloat("pitch", 1.0f));
+        Speech.config(getContext(), call.getInt("vol", 7), call.getString("voice", ""), call.getFloat("pitch", 1.0f), call.getFloat("rate", 1.4f));
         call.resolve();
     }
     /** הקולות בעברית שבטלפון. מנוע ההקראה עולה בפעם הראשונה, ולכן מחכים לו עד 4 שניות */

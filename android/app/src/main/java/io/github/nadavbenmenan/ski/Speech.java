@@ -45,7 +45,6 @@ final class Speech {
                     ready = st == TextToSpeech.SUCCESS;
                     if (!ready) return;
                     tts.setLanguage(new Locale("he", "IL"));
-                    tts.setSpeechRate(1.15f);
                     applyVoice(app);
                     tts.setAudioAttributes(ATTR);
                     tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -65,8 +64,8 @@ final class Speech {
 
     /** הגדרות הקול (בקשת נדב 9.12.2026): עוצמה 1–10 (לחישה עד חזק), סוג קול מהטלפון, וגובה. נשמרות כדי שגם השירות ברקע ישתמש בהן */
     static SharedPreferences prefs(Context c) { return c.getApplicationContext().getSharedPreferences("speech", Context.MODE_PRIVATE); }
-    static synchronized void config(Context c, int vol, String voice, float pitch) {
-        prefs(c).edit().putInt("vol", Math.max(1, Math.min(10, vol))).putString("voice", voice == null ? "" : voice).putFloat("pitch", pitch).apply();
+    static synchronized void config(Context c, int vol, String voice, float pitch, float rate) {
+        prefs(c).edit().putInt("vol", Math.max(1, Math.min(10, vol))).putString("voice", voice == null ? "" : voice).putFloat("pitch", pitch).putFloat("rate", Math.max(0.5f, Math.min(2.5f, rate))).apply();
         if (tts != null && ready) applyVoice(c);
     }
     /** עוצמה לפי שלב: עקומה, כדי ש-1 יהיה ממש לחישה ו-10 מלא (ביחס לעוצמת המדיה של הטלפון) */
@@ -74,6 +73,7 @@ final class Speech {
     private static void applyVoice(Context c) {
         SharedPreferences p = prefs(c);
         tts.setPitch(p.getFloat("pitch", 1.0f));
+        tts.setSpeechRate(p.getFloat("rate", 1.4f));   // מהירות דיבור (בקשת נדב 9.12.2026: "איטי")
         String want = p.getString("voice", "");
         try {
             if (!want.isEmpty() && tts.getVoices() != null) for (Voice v : tts.getVoices()) if (v.getName().equals(want)) { tts.setVoice(v); return; }

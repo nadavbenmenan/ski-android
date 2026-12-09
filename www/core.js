@@ -1732,7 +1732,12 @@ function shareStats(st, cov) {
   return {total: st.total, ski: st.time.ski, lift: st.time.lift, dist: Math.round(st.dist.ski), runs: st.runs, rides: st.liftRides,
     down: Math.round(st.vert.down), up: Math.round(st.vert.up), pistes: st.pistes, lifts: st.lifts, max: Math.round(st.speed.max.kmh * 10) / 10,
     avg: Math.round(st.speed.avg * 10) / 10, cov: cov ? Math.round(cov.pct.all * 1000) / 10 : null, covLocal: cov ? Math.round(cov.pct.local * 1000) / 10 : null,
-    seen: cov ? Object.keys(cov.count) : []};
+    seen: cov ? Object.keys(cov.count) : [],
+    // להשוואה בקבוצה (9.12.2026): זמנים נוספים, רכבלים, הגלישה הארוכה, גובה, וגלישות לפי צבע
+    queue: st.time.queue || 0, walk: st.time.walk || 0, rest: st.time.rest || 0, liftDist: Math.round(st.dist.lift || 0),
+    longest: Math.round(st.longest?.dist || 0), altMax: st.alt?.max ?? null,
+    rg: (st.runList || []).filter(r => r.d === 'novice').length, rb: (st.runList || []).filter(r => r.d === 'easy').length,
+    rr: (st.runList || []).filter(r => r.d === 'intermediate').length, rk: (st.runList || []).filter(r => r.d === 'advanced' || r.d === 'expert').length};
 }
 /** כיסוי האתר: באילו מסלולים ורכבלים הייתי, כמה פעמים, ואחוזים (מקומי / כל האזורים) */
 function coverage(map, segsByDay) {
@@ -1877,6 +1882,51 @@ const BOARD_METRICS = {dist: 'מרחק גלישה', ski: 'זמן גלישה נט
 function groupBoard(members, metric) {
   return members.filter(m => m.stats).map(m => ({uid: m.uid, name: m.name, pic: m.pic, v: m.stats[metric] ?? 0}))
     .sort((a, b) => b.v - a.v).map((r, i) => Object.assign(r, {rank: i + 1}));
+}
+/** השוואה בקבוצה (בקשת נדב 9.12.2026): כל חבר לתקופה (יום אחד, או כל החופשה כש-day ריק). מהירות ממוצעת = מרחק / זמן גלישה נטו */
+// u: יחידה (t זמן, km, m, kmh, pct, n מספר, n1 עשרוני). low: פחות = טוב יותר (🏆 לנמוך). none: בלי 🏆
+const CMP_METRICS = [
+  {k: 'avg', n: 'מהירות ממוצעת', g: '⚡ מהירות', u: 'kmh'}, {k: 'max', n: 'מהירות שיא', g: '⚡ מהירות', u: 'kmh'},
+  {k: 'dist', n: 'מרחק גלישה', g: '⛷️ גלישה', u: 'km'}, {k: 'runs', n: 'גלישות (ירידות)', g: '⛷️ גלישה', u: 'n'},
+  {k: 'down', n: 'ירידה מצטברת בגובה', g: '⛷️ גלישה', u: 'm'}, {k: 'ski', n: 'זמן גלישה נטו', g: '⛷️ גלישה', u: 't'},
+  {k: 'longest', n: 'הגלישה הארוכה', g: '⛷️ גלישה', u: 'km'}, {k: 'runLen', n: 'אורך גלישה ממוצע', g: '⛷️ גלישה', u: 'km'},
+  {k: 'vpr', n: 'ירידה בגובה לגלישה', g: '⛷️ גלישה', u: 'm'}, {k: 'rph', n: 'גלישות לשעה', g: '⛷️ גלישה', u: 'n1'},
+  {k: 'skiPct', n: 'אחוז גלישה מהזמן באתר', g: '⛷️ גלישה', u: 'pct'}, {k: 'pistes', n: 'מסלולים שונים', g: '⛷️ גלישה', u: 'n'},
+  {k: 'cov', n: 'כיסוי האתר', g: '⛷️ גלישה', u: 'pct'}, {k: 'altMax', n: 'הנקודה הכי גבוהה', g: '⛷️ גלישה', u: 'm'},
+  {k: 'lift', n: 'זמן ברכבלים', g: '🚡 רכבלים ותורים', u: 't', none: true}, {k: 'rides', n: 'נסיעות ברכבל', g: '🚡 רכבלים ותורים', u: 'n'},
+  {k: 'lifts', n: 'רכבלים שונים', g: '🚡 רכבלים ותורים', u: 'n'}, {k: 'liftDist', n: 'מרחק ברכבלים', g: '🚡 רכבלים ותורים', u: 'km'},
+  {k: 'up', n: 'עלייה בגובה', g: '🚡 רכבלים ותורים', u: 'm'}, {k: 'queue', n: 'זמן בתורים', g: '🚡 רכבלים ותורים', u: 't', low: true},
+  {k: 'total', n: 'זמן באתר', g: '⏱️ זמנים', u: 't'}, {k: 'rest', n: 'זמן מנוחה', g: '⏱️ זמנים', u: 't', none: true}, {k: 'walk', n: 'זמן הליכה', g: '⏱️ זמנים', u: 't', none: true},
+  {k: 'rg', n: 'גלישות בירוק', g: '🎨 לפי צבע', u: 'n', c: 'novice'}, {k: 'rb', n: 'גלישות בכחול', g: '🎨 לפי צבע', u: 'n', c: 'easy'},
+  {k: 'rr', n: 'גלישות באדום', g: '🎨 לפי צבע', u: 'n', c: 'intermediate'}, {k: 'rk', n: 'גלישות בשחור', g: '🎨 לפי צבע', u: 'n', c: 'advanced'},
+  {k: 'pg', n: 'מסלולים ירוקים שונים', g: '🎨 לפי צבע', u: 'n', c: 'novice'}, {k: 'pb', n: 'מסלולים כחולים שונים', g: '🎨 לפי צבע', u: 'n', c: 'easy'},
+  {k: 'pr', n: 'מסלולים אדומים שונים', g: '🎨 לפי צבע', u: 'n', c: 'intermediate'}, {k: 'pk', n: 'מסלולים שחורים שונים', g: '🎨 לפי צבע', u: 'n', c: 'advanced'}];
+const CMP_SUM = ['queue', 'walk', 'rest', 'liftDist', 'rg', 'rb', 'rr', 'rk', 'lifts'], CMP_MAX = ['longest', 'altMax', 'cov'];
+/** diffOf(id): צבע המסלול (מהמפה), כדי לספור מסלולים שונים לפי צבע. נתון שאף רשומה לא שלחה (גרסה ישנה) = null */
+function groupCompare(members, recs, day, diffOf) {
+  return members.map(m => {
+    const r = (recs || []).filter(x => x && !x.deleted && x.uid === m.uid && (!day || x.day === day));
+    if (!r.length) return Object.assign({}, m, {stats: null, days: 0});
+    const s = sumShared(r), has = k => r.some(x => x[k] != null);
+    for (const k of CMP_SUM) s[k] = has(k) ? r.reduce((t, x) => t + (x[k] || 0), 0) : null;
+    for (const k of CMP_MAX) s[k] = has(k) ? Math.max(...r.map(x => x[k] ?? -Infinity)) : null;
+    if (!has('lifts')) s.lifts = null; else s.lifts = Math.max(...r.map(x => x.lifts || 0));
+    s.avg = s.ski > 0 ? Math.round(s.dist / 1000 / (s.ski / 3600e3) * 10) / 10 : 0;
+    s.runLen = s.runs ? s.dist / s.runs : 0;
+    s.vpr = s.runs ? s.down / s.runs : 0;
+    s.rph = s.total > 0 ? Math.round(s.runs / (s.total / 3600e3) * 10) / 10 : 0;
+    s.skiPct = s.total > 0 ? Math.round(s.ski / s.total * 100) : 0;
+    const by = {novice: 'pg', easy: 'pb', intermediate: 'pr', advanced: 'pk', expert: 'pk'};
+    for (const k of ['pg', 'pb', 'pr', 'pk']) s[k] = diffOf ? 0 : null;
+    if (diffOf) for (const id of s.seen) { const k = by[diffOf(id)]; if (k) s[k]++; }
+    return Object.assign({}, m, {stats: s, days: new Set(r.map(x => x.day)).size});
+  });
+}
+const groupDays = recs => [...new Set((recs || []).filter(x => x && !x.deleted && x.day).map(x => x.day))].sort();
+/** לפי ימים: לכל חבר ערך לכל יום (null = לא גלש או לא שיתף באותו יום) */
+function groupSeries(members, recs, metric) {
+  const days = groupDays(recs);
+  return {days, rows: members.map(m => ({uid: m.uid, name: m.name, v: days.map(d => { const c = groupCompare([m], recs, d)[0]; return c.stats ? (c.stats[metric] ?? 0) : null; })}))};
 }
 /** סכימה של נתוני חבר לכמה ימים (מצטבר בחופשה) */
 function sumShared(list) {
@@ -2044,6 +2094,7 @@ const SKI_PREFS = [
   {k: 'voice', label: '🔊 קול: מילה אחת (ניווט, סטייה, חזרה, הגעת, שיא). כבוי = שקט לגמרי. המוזיקה רק מונמכת לרגע', type: 'toggle', def: true},
   // עוצמה, סוג קול וגובה (בקשת נדב 9.12.2026). עוצמה: 10 שלבים, מלחישה עד חזק. השתקה: 🔇 ליד המחוון
   {k: 'voiceVol', label: '🔉 עוצמת הקול', type: 'range', def: 7, min: 1, max: 10},
+  {k: 'voiceRate', label: 'מהירות הדיבור', type: 'choice', def: '1.4', options: [['0.9', 'איטי'], ['1.15', 'רגיל'], ['1.4', 'מהיר'], ['1.7', 'מהיר מאוד'], ['2', 'הכי מהיר']]},
   {k: 'voicePitch', label: 'גובה הקול', type: 'choice', def: '1', options: [['0.8', 'נמוך'], ['1', 'רגיל'], ['1.2', 'גבוה']]},
   {k: 'voicePick', label: 'סוג הקול', type: 'voice', def: ''},
   {k: 'warmVoice', label: 'הקראת התרגיל הבא בחימום', type: 'toggle', def: true},
@@ -2224,7 +2275,7 @@ return {
   elChain, entryNodes, walkTo, planCompile, planFill, planAtoB, planLoop, routeHome, navStart, navUpdate, returnAlert, liftStatus, statusMark, statusMap, needsSuperski, searchMap, project, unproject, terrainRect, TOPO, topoUrl, BASEMAPS, mapStyle, tileUrl,
   KINDS, KIND_HE, STATUS_HE, TRACK, cleanTrack, kinematics, classifyPoints, segmentTrack, matchSegment, analyzeDay, dayStats, emptyStats, runGroups, runInfo,
   pointKmh, pointAt, replayAt, daySeries, timeSplit, SPEED_BANDS, speedColor, speedLines, sumStats, compareDays, shareStats, coverage, gpx, packTrack, unpackTrack, liveStatus,
-  CL_COLS, QUICK_MSGS, LOC_RULE, locRuleFor, locShouldSend, locWritesPerDay, locReadsPerDay, locPayload, friendView, meetPoint, joinFriend, arrived, BOARD_METRICS, groupBoard, sumShared,
+  CL_COLS, QUICK_MSGS, LOC_RULE, locRuleFor, locShouldSend, locWritesPerDay, locReadsPerDay, locPayload, friendView, meetPoint, joinFriend, arrived, BOARD_METRICS, groupBoard, sumShared, CMP_METRICS, groupCompare, groupDays, groupSeries,
   plansSorted, planNew, planRename, planDuplicate, planMove, planRemove, mapTabs, planSummary, planCompletion,
   WEATHER_AT, WMO, compassHe, weatherUrl, skiCondition, weatherParse, weatherStale, NAME_HE, nameHe, SKI_PREFS, skiPref, voiceVolume, routeOpts, POWER, netAllowed, powerPlan,
   meetMark, meetActive, meetCancel, tripSummary,

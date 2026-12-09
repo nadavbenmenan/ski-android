@@ -166,6 +166,14 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 .tile.click{cursor:pointer;outline:1px solid transparent}
 .tile.click:active{outline-color:var(--accent)}
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
+.cmp-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;margin-top:4px} .cmp-leg i,.cmp-dot{display:inline-block;width:10px;height:10px;border-radius:3px;margin-inline-end:5px;vertical-align:-1px}
+.cmp-m{padding:8px 0 10px;border-bottom:1px solid var(--line)} .cmp-m:last-child{border:0}
+.cmp-g{font-size:15px;margin:14px 0 2px;color:var(--accent)} .cmp-g:first-child{margin-top:2px}
+.cmp-h{font-weight:600;font-size:14px;margin-bottom:6px;display:flex;justify-content:space-between} .cmp-h span{font-weight:500;font-size:12px;color:var(--mute)} .cmp-h span.t{font-weight:600;font-size:14px;color:inherit}
+.cmp-r{display:grid;grid-template-columns:62px 1fr auto;gap:8px;align-items:center;font-size:12.5px;margin:3px 0}
+.cmp-r .cmp-n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--mute)} .cmp-r.me .cmp-n,.cmp-r.me b{color:var(--ink);font-weight:700}
+.cmp-b{height:12px;display:flex} .cmp-b i{display:block;height:100%;border-radius:4px 2px 2px 4px;min-width:2px}
+.cmp-t td,.cmp-t th{white-space:nowrap} .cmp-r b{font-weight:500;min-width:64px;text-align:left;white-space:nowrap}
 .tbl th{font-weight:500;color:var(--mute);font-size:12px;text-align:right;padding:4px 3px}
 .tbl td{padding:6px 3px;border-top:1px solid var(--line)}
 .tbl tr.click{cursor:pointer}
@@ -238,6 +246,9 @@ html.chrome-off #map-tabs,html.chrome-off .map-pop,html.chrome-off .map-ctl,html
 .vol-row{display:flex;align-items:center;gap:8px}.vol-row input[type=range]{flex:1;accent-color:var(--accent,#2f80ed);height:28px}.vol-row .vs{font-size:18px}.vol-row .btn{min-width:44px}
 .muted-f .vol-row input{opacity:.4}
 .field label{display:block;font-size:13px;color:var(--mute);margin-bottom:4px}
+#pf-sw{margin:0 0 6px} #pf-q{width:100%;font-size:16px;padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+#pf-res .more-row .s{font-size:12px} .pf-none{padding:10px 4px;color:var(--mute)}
+.pf-flash{animation:pfFlash 2.4s ease-out} @keyframes pfFlash{0%,55%{background:color-mix(in srgb,var(--accent) 22%,transparent);border-radius:10px}100%{background:transparent}}
 .pf-back{border:0;background:none;color:var(--accent);font-weight:600;padding:14px 0 6px;display:block}
 .cl-req{display:flex;gap:8px;align-items:center;background:#FFF4DC;border-radius:12px;padding:8px 10px;margin:6px 0}
 .cl-req span{flex:1}
@@ -398,7 +409,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 <!-- ===== ביצועים ===== -->
 <main class="screen" id="scr-perf" hidden>
   <div class="seg" id="pf-tabs" role="tablist">
-    <button type="button" data-pt="stats" class="on">📊 סטטיסטיקות</button><button type="button" data-pt="plan">🗓️ תכנון</button><button type="button" data-pt="hist">🕘 היסטוריה</button>
+    <button type="button" data-pt="stats" class="on">📊 סטטיסטיקות</button><button type="button" data-pt="plan">🗓️ תכנון</button><button type="button" data-pt="hist">🕘 היסטוריה</button><button type="button" data-pt="cmp">⚖️ השוואה</button>
   </div>
   <div id="perf-body"></div>
 </main>
@@ -431,7 +442,9 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <button class="pf-back" type="button" id="pf-back">‹ הגדרות</button>
   <button class="pf-back" type="button" id="pf-home" data-back="1">‹ חזרה ללו״ז</button>
   <h2 class="sec-h" id="pf-h" style="margin:6px 4px 8px">הגדרות</h2>
+  <div id="pf-sw"><input id="pf-q" type="search" autocomplete="off" placeholder="🔎 חיפוש בהגדרות (למשל: עוצמה, קול, גיבוי)" aria-label="חיפוש בהגדרות"><div id="pf-res"></div></div>
   <div id="pf-menu"></div>
+  <div class="pf-pg card pf-tg" data-pg="voice" id="pf-voice"></div>
   <div class="pf-pg card" data-pg="look">
     <div class="field"><label>מראה</label><div class="opts" id="pf-theme"></div></div>
     <div id="pf-mapstyle"></div>
@@ -510,7 +523,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 22;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 23;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1609,7 +1622,7 @@ function afterChangeNative(){ if(NATIVE) nativeSchedule(); }
 function speak(text){
   if(!text || !pref('voice')) return;
   if(NATIVE){ NPhone.speak({text}).catch(() => {}); return; }
-  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.rate = 1.15; u.volume = ל.voiceVolume(pref('voiceVol')); u.pitch = +pref('voicePitch') || 1;
+  try{ const u = new SpeechSynthesisUtterance(text); u.lang = 'he-IL'; u.rate = +pref('voiceRate') || 1.4; u.volume = ל.voiceVolume(pref('voiceVol')); u.pitch = +pref('voicePitch') || 1;
     const vc = pref('voicePick') && speechSynthesis.getVoices().find(x => x.name === pref('voicePick')); if(vc) u.voice = vc;
     speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
@@ -1994,7 +2007,7 @@ function drawMap(v, o){
   }
   c.setLineDash([]);
   // חיצים בכיוון העלייה על כל רכבל: משולש שחור עם מסגרת לבנה, מהתחנה התחתונה לעליונה (מזום 13)
-  if(v.z >= 13) for(const e of ELS) if(e.lift && vis(e) && !SMALL_LIFT.has(e.x.t)){
+  if(v.z >= 11.5) for(const e of ELS) if(e.lift && vis(e) && !SMALL_LIFT.has(e.x.t)){   // מזום 11.5 (בקשת נדב 9.12.2026: גם בהקטנה)
     const P = e.pts.map(q => toScr(v, q)), tot = P.slice(1).reduce((t, q, i) => t + Math.hypot(q[0] - P[i][0], q[1] - P[i][1]), 0);
     const step = Math.max(70, Math.min(140, tot / 3)); let acc = Math.min(step / 2, tot / 2), done = 0;
     for(let i = 0; i < P.length - 1; i++){
@@ -2011,11 +2024,11 @@ function drawMap(v, o){
     }
   }
   // חיצים בכיוון הגלישה על כל מסלול (מזום 14)
-  if(v.z >= 14) for(const e of ELS) if(!e.lift && vis(e) && e.x.d !== 'connection'){
-    const P = e.pts.map(q => toScr(v, q)); let acc = 40;
+  if(v.z >= 12) for(const e of ELS) if(!e.lift && vis(e) && e.x.d !== 'connection'){   // מזום 12 (בקשת נדב 9.12.2026: כמו בהגדלה גם בהקטנה), בהקטנה רווח גדול יותר
+    const P = e.pts.map(q => toScr(v, q)); const gap = v.z >= 14 ? 110 : 160; let acc = v.z >= 14 ? 40 : 25;
     for(let i = 0; i < P.length - 1; i++){
       const dx = P[i + 1][0] - P[i][0], dy = P[i + 1][1] - P[i][1], L = Math.hypot(dx, dy); if(!L) continue;
-      for(; acc < L; acc += 110){
+      for(; acc < L; acc += gap){
         const x = P[i][0] + dx * acc / L, y = P[i][1] + dy * acc / L, a = Math.atan2(dy, dx), k = 5 + lw * .4;
         c.beginPath(); c.moveTo(x - k * Math.cos(a - .55), y - k * Math.sin(a - .55)); c.lineTo(x, y); c.lineTo(x - k * Math.cos(a + .55), y - k * Math.sin(a + .55));
         c.lineWidth = 2.2; c.strokeStyle = '#fff'; c.stroke();
@@ -2043,8 +2056,9 @@ function drawMap(v, o){
   if(o.route){
     const ecol = i => { const e = G.edges[i], x = e.el ? G.el(e.el) : null; return e.kind === 'lift' ? LIFT_STROKE : e.kind === 'walk' ? '#455A64' : ל.DIFF_COLOR[x?.d] || '#757575'; };
     const dash = i => G.edges[i].kind === 'walk' ? [6, 5] : null, prj = g => g.map(([la, lo]) => PJ(la, lo));
-    const arrows = (pts, col, k, gap) => {
-      const P = pts.map(q => toScr(v, q)); let acc = gap * .5;
+    // המרחק בין החצים נמשך מקטע לקטע (9.12.2026): בהקטנה כל קטע קצר מ-35 פיקסלים ולא קיבל חץ, ומה שנשאר בלבל. עכשיו חץ כל 70 פיקסלים לאורך כל המסלול, תמיד בכיוון הנסיעה
+    const arrows = (pts, col, k, gap, acc0) => {
+      const P = pts.map(q => toScr(v, q)); let acc = acc0 ?? gap * .5;
       for(let j = 0; j < P.length - 1; j++){
         const dx = P[j + 1][0] - P[j][0], dy = P[j + 1][1] - P[j][1], L = Math.hypot(dx, dy); if(!L){ continue; }
         for(; acc < L; acc += gap){ const x = P[j][0] + dx * acc / L, y = P[j][1] + dy * acc / L, a = Math.atan2(dy, dx);
@@ -2052,6 +2066,7 @@ function drawMap(v, o){
           c.fillStyle = col; c.fill(); c.lineWidth = 1.8; c.strokeStyle = '#fff'; c.stroke(); }
         acc -= L;
       }
+      return acc;
     };
     // רמה: {w עובי, a שקיפות, glow הילה, arr חיצים, grey אפור (מה שעשיתי)}
     const draw = (list, extra, L) => {
@@ -2061,7 +2076,7 @@ function drawMap(v, o){
       for(const [p] of all) line(p, L.w + 4, 'rgba(255,255,255,.95)');
       for(const [p, i] of all) line(p, L.w, L.grey ? '#9E9E9E' : ecol(i), dash(i));
       c.setLineDash([]);
-      if(L.arr) for(const [p, i] of all) arrows(p, L.grey ? '#9E9E9E' : ecol(i), L.arr, 70);
+      if(L.arr){ let ac; for(const [p, i] of all) ac = arrows(p, L.grey ? '#9E9E9E' : ecol(i), L.arr, 70, ac); }
       c.globalAlpha = 1;
     };
     if(o.tiers){
@@ -2683,7 +2698,7 @@ function renderNav(){
   bot.hidden = NAV.paused;
   northUi();
 }
-$('nav-bot').onclick = e => { if(e.target.closest('[data-navsnd]')){ setPref('voice', !pref('voice')).then(() => { renderNav(); toast(pref('voice') ? '🔊 הקול פועל' : '🔇 הקול כבוי'); }); return; }
+$('nav-bot').onclick = e => { if(e.target.closest('[data-navsnd]')){ setPref('voice', !pref('voice')).then(() => { renderNav(); toast((pref('voice') ? '🔊 הקול פועל' : '🔇 הקול כבוי') + ' · עוצמה וסוג קול: הגדרות ← 🔊 קול והקראה', {ms: 4000}); }); return; }
   if(e.target.closest('[data-navpause]') && NAV){ NAV.paused = true; FOLLOW = false; navigator.vibrate?.(40); renderNav(); } };
 $('nav-pause').onclick = e => {
   if(e.target.closest('[data-navend]')){ sure('לסיים את הניווט?', 'סיום הניווט', {no: 'ביטול'}).then(ok => { if(ok){ navStop(); toast('🏁 הניווט הסתיים'); } }); return; }   // אישור לפני סיום (8.12.2026)
@@ -2957,6 +2972,7 @@ function renderPerf(){
   const box = $('perf-body');
   if(perfTab === 'stats') box.innerHTML = statsHtml();
   else if(perfTab === 'plan') box.innerHTML = planTabHtml();
+  else if(perfTab === 'cmp') box.innerHTML = cmpHtml();
   else box.innerHTML = histHtml();
   if(perfTab === 'stats' && stDay && stDay !== 'all' && SUM[stDay] && !ANA[stDay]) analyze(stDay).then(() => { if(screen === 'perf' && perfTab === 'stats') renderPerf(); });
 }
@@ -3018,6 +3034,72 @@ function boardHtml(){
     <div class="chips" data-board="1">${Object.entries(ל.BOARD_METRICS).map(([k, n]) => `<button type="button" data-m="${k}" class="${k === boardM ? 'on' : ''}">${esc(n)}</button>`).join('')}</div>
     ${b.length ? `<table class="tbl">${b.map(r => `<tr><td>${r.rank}</td><td>${avatar(r)} ${esc(r.name)}</td><td style="text-align:left">${fmt(r.v)}</td></tr>`).join('')}</table>` : '<div class="note">עוד אין נתונים משותפים</div>'}</div>`;
 }
+/* ---------- ⚖️ השוואה בקבוצה (בקשת נדב 9.12.2026): כל המדדים, לפי ימים, וטבלה ---------- */
+// צבע לכל חבר לפי סדר קבוע (אני ראשון), לא לפי מקום בדירוג. פלטה שנבדקה לעיוורון צבעים, בהיר וכהה
+const CMP_COL = {light: ['#257de0', '#f47230', '#00b894', '#f2a600', '#ee7fac', '#008a17', '#6a4ce2', '#ec4647'],
+  dark: ['#338ced', '#e76624', '#00a888', '#d28e05', '#e24d8b', '#0aac23', '#9887ef', '#eb6263']};
+let cmpDay = '', cmpM = 'avg';
+const cmpDark = () => { const t = document.documentElement.dataset.theme; return t === 'dark' || (t === 'system' && matchMedia('(prefers-color-scheme: dark)').matches); };
+const cmpCol = i => i < 8 ? CMP_COL[cmpDark() ? 'dark' : 'light'][i] : '#8A94A3';
+const CMP_U = Object.fromEntries(ל.CMP_METRICS.map(m => [m.k, m.u]));
+const cmpFmt = (k, v) => { const u = CMP_U[k] || 'n'; return v == null ? '–' : u === 't' ? hm(v).replace(/:\d\d$/, '') + ' ש׳' : u === 'km' ? km(v) + ' ק״מ' : u === 'm' ? Math.round(v).toLocaleString() + ' מ׳' : u === 'kmh' ? (+v).toFixed(1) + ' קמ״ש' : u === 'pct' ? Math.round(v) + '%' : u === 'n1' ? (+v).toFixed(1) : String(Math.round(v)); };
+const cmpDiff = id => G.el(id)?.d;
+const cmpDayName = d => `${+d.slice(8)}.${+d.slice(5, 7)}`;
+/** הנתונים: מה שהחברים שיתפו. שלי: מהטלפון, גם כשלא שיתפתי */
+function cmpData(){
+  const me = CL.user?.uid || 'me', mem = members(), recs = grp('stats').filter(x => !x.deleted);
+  const M = mem.length ? [...mem.filter(m => m.me), ...mem.filter(m => !m.me)] : [{uid: me, name: clMyName(), me: true}];
+  if(!recs.some(x => x.uid === me)) for(const d of Object.keys(SUM)) if(SUM[d]?.stats) recs.push(Object.assign({uid: me, day: d}, ל.shareStats(SUM[d].stats, null)));
+  return {M: M.map((m, i) => Object.assign(m, {col: cmpCol(i)})), recs};
+}
+function cmpHtml(){
+  if(!clActive()) return `<div class="card"><h2>⚖️ השוואה</h2><div class="note">כאן משווים לחברי הקבוצה: מרחק, ירידות, מהירות ועוד, בגרפים. צריך קבוצה: הגדרות ← 👥 קבוצה</div></div>`;
+  const {M, recs} = cmpData(), days = ל.groupDays(recs);
+  if(cmpDay && !days.includes(cmpDay)) cmpDay = '';
+  const C = ל.groupCompare(M, recs, cmpDay, cmpDiff), has = C.filter(c => c.stats), none = C.filter(c => !c.stats && !c.me);
+  let h = `<div class="card"><h2>⚖️ השוואה בקבוצה</h2>
+    <div class="chips">${['', ...days].map(d => `<button type="button" data-cmpday="${d}" class="${d === cmpDay ? 'on' : ''}">${d ? cmpDayName(d) : 'כל החופשה'}</button>`).join('')}</div>
+    <div class="cmp-leg">${M.map(m => `<span><i style="background:${m.col}"></i>${esc(m.me ? 'אני' : m.name)}</span>`).join('')}</div>
+    ${none.length ? `<div class="note" style="margin:6px 0 0">${none.map(m => esc(m.name)).join(', ')}: ${cmpDay ? 'אין נתונים ביום הזה' : 'עוד לא שיתפו נתונים'}</div>` : ''}
+    ${pref('shareStats') ? '' : '<div class="note" style="margin:4px 0 0">הנתונים שלי מוצגים רק לי (הגדרות ← 👥 קבוצה ← שיתוף סיכום יומי)</div>'}</div>`;
+  if(!has.length) return h + '<div class="card"><div class="note">עוד אין נתונים להשוואה</div></div>';
+  // 1. לכל מדד: פסים לכל חבר. קודם החשובים (מהירות), בסוף רכבלים, זמנים וצבעים (בקשת נדב 9.12.2026). מדד שאין לו נתונים (גרסה ישנה) לא מוצג
+  const MS = ל.CMP_METRICS.filter(m => has.some(c => c.stats[m.k] != null));
+  let grp = '';
+  h += `<div class="card">${MS.map(m => { const rows = has.filter(c => c.stats[m.k] != null).map(c => ({c, v: c.stats[m.k] || 0})).sort((a, b) => m.low ? a.v - b.v : b.v - a.v), mx = Math.max(...rows.map(r => r.v)) || 1;
+    const head = m.g !== grp ? `<h3 class="cmp-g">${esc(m.g)}</h3>` : ''; grp = m.g;
+    const top = !m.none && rows.length > 1 && (m.low ? rows[0].v < rows[rows.length - 1].v : rows[0].v > 0) ? `<span>🏆 ${esc(rows[0].c.me ? 'אני' : rows[0].c.name)}${m.low ? ' (הכי מעט)' : ''}</span>` : '';
+    const dot = m.c ? `<i class="cmp-dot" style="background:${ל.DIFF_COLOR[m.c]}"></i>` : '';
+    return head + `<div class="cmp-m"><div class="cmp-h"><span class="t">${dot}${esc(m.n)}</span>${top}</div>
+      ${rows.map(r => `<div class="cmp-r${r.c.me ? ' me' : ''}"><span class="cmp-n">${esc(r.c.me ? 'אני' : r.c.name)}</span><span class="cmp-b"><i style="width:${Math.max(1.5, r.v / mx * 100).toFixed(1)}%;background:${r.c.col}"></i></span><b>${bdi(cmpFmt(m.k, r.v))}</b></div>`).join('')}</div>`; }).join('')}</div>`;
+  // 2. לפי ימים (כשיש יותר מיום אחד)
+  if(days.length > 1){
+    const S = ל.groupSeries(M, recs, cmpM);
+    h += `<div class="card"><h2>📅 לאורך החופשה</h2><div class="chips">${[['avg', 'מהירות ממוצעת'], ['max', 'מהירות שיא'], ['dist', 'מרחק'], ['runs', 'גלישות'], ['down', 'ירידה בגובה'], ['ski', 'זמן גלישה'], ['lift', 'זמן ברכבלים'], ['queue', 'זמן בתורים'], ['rb', 'כחולים'], ['rr', 'אדומים'], ['rk', 'שחורים']].map(([k, n]) => `<button type="button" data-cmpm="${k}" class="${k === cmpM ? 'on' : ''}">${n}</button>`).join('')}</div>
+      ${cmpDaysSvg(S, M)}<div class="note">לחיצה על עמודה: הערך המדויק</div></div>`;
+  }
+  // 3. טבלה: כל המדדים לכל החברים
+  h += `<div class="card"><h2>📋 טבלה</h2><div style="overflow-x:auto"><table class="tbl cmp-t"><tr><th></th>${has.map(c => `<th><i class="cmp-dot" style="background:${c.col}"></i>${esc(c.me ? 'אני' : c.name)}</th>`).join('')}</tr>
+    ${MS.map(m => { const vs = has.map(c => c.stats[m.k]).filter(v => v != null), best = m.low ? Math.min(...vs) : Math.max(...vs); return `<tr><td>${esc(m.n)}</td>${has.map(c => `<td${!m.none && has.length > 1 && c.stats[m.k] != null && c.stats[m.k] === best && best > 0 ? ' style="font-weight:700"' : ''}>${bdi(cmpFmt(m.k, c.stats[m.k]))}</td>`).join('')}</tr>`; }).join('')}
+    <tr><td>ימי גלישה</td>${has.map(c => `<td>${c.days}</td>`).join('')}</tr></table></div></div>`;
+  return h;
+}
+/** עמודות לפי ימים: קבוצה לכל יום, עמודה לכל חבר (בצבע שלו), ציר אחד */
+function cmpDaysSvg(S, M){
+  const W = 340, H = 170, L = 34, B = 22, T = 8, n = S.rows.length, vmax = Math.max(1, ...S.rows.flatMap(r => r.v.map(v => v || 0)));
+  const gw = (W - L - 4) / S.days.length, bw = Math.max(3, Math.min(18, (gw - 10) / n - 2));
+  const Y = v => H - B - v / vmax * (H - B - T);
+  const ticks = [0, .5, 1].map(f => vmax * f);
+  let s = ticks.map(v => `<line x1="${L}" x2="${W - 2}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" stroke="currentColor" opacity=".12"/><text x="${L - 4}" y="${(Y(v) + 3).toFixed(1)}" font-size="9" fill="currentColor" opacity=".65" text-anchor="end">${esc(cmpFmt(cmpM, v).replace(/ .*/, ''))}</text>`).join('');
+  S.days.forEach((d, j) => {
+    const x0 = L + j * gw + (gw - (bw + 2) * n + 2) / 2;
+    s += `<text x="${(L + j * gw + gw / 2).toFixed(1)}" y="${H - 6}" font-size="9" fill="currentColor" opacity=".65" text-anchor="middle">${cmpDayName(d)}</text>`;
+    S.rows.forEach((r, i) => { const v = r.v[j]; if(v == null) return; const y = Y(v), x = x0 + i * (bw + 2), hh = Math.max(1, H - B - y), m = M.find(q => q.uid === r.uid);
+      s += `<g data-tip="${esc((m.me ? 'אני' : m.name) + ' · ' + cmpDayName(d) + ' · ' + cmpFmt(cmpM, v))}" style="cursor:pointer"><rect x="${(x - 2).toFixed(1)}" y="${T}" width="${(bw + 4).toFixed(1)}" height="${H - B - T}" fill="transparent"/>
+        <path d="M${x.toFixed(1)} ${H - B}V${(y + Math.min(4, hh)).toFixed(1)}q0 -${Math.min(4, hh)} ${Math.min(4, bw / 2)} -${Math.min(4, hh)}H${(x + bw - Math.min(4, bw / 2)).toFixed(1)}q${Math.min(4, bw / 2)} 0 ${Math.min(4, bw / 2)} ${Math.min(4, hh)}V${H - B}Z" fill="${m.col}"/></g>`; });
+  });
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="השוואה לפי ימים" style="direction:ltr">${s}<line x1="${L}" x2="${W - 2}" y1="${H - B}" y2="${H - B}" stroke="currentColor" opacity=".35"/></svg>`;
+}
 function speedSvg(ser){
   const W = 320, H = 120, t0 = ser[0].t, t1 = ser[ser.length - 1].t, vmax = Math.max(20, ...ser.map(s => s.kmh));
   const X = t => 30 + (t - t0) / Math.max(1, t1 - t0) * (W - 36), Y = v => H - 18 - v / vmax * (H - 28);
@@ -3038,6 +3120,9 @@ function donut(sp, total){
 }
 $('perf-body').addEventListener('click', async e => {
   const t = e.target;
+  const cd0 = t.closest('[data-cmpday]'); if(cd0){ cmpDay = cd0.dataset.cmpday; renderPerf(); return; }
+  const cm0 = t.closest('[data-cmpm]'); if(cm0){ cmpM = cm0.dataset.cmpm; renderPerf(); return; }
+  const tp0 = t.closest('[data-tip]'); if(tp0){ toast(tp0.dataset.tip); return; }
   const cd = t.closest('[data-stday] [data-d]'); if(cd){ stDay = cd.dataset.d; renderPerf(); return; }
   const bm = t.closest('[data-board] [data-m]'); if(bm){ boardM = bm.dataset.m; renderPerf(); return; }
   if(t.closest('[data-maxpt]')){ const st = stDay === 'all' ? ל.sumStats(dataDays().map(d => SUM[d].stats)) : SUM[stDay]?.stats; const m = st?.speed.max;
@@ -3556,26 +3641,95 @@ var pfPage = null;
 const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר כשמחזיקים פעילות, קובץ או תוכנית', true],
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
-const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'voice', 'voiceVol', 'voicePitch', 'voicePick', 'offRoute', 'track', 'warmVoice', 'warmBeep'];
+const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track'];
+const VOICE_PAGE = ['voice', 'voiceVol', 'voiceRate', 'voicePitch', 'voicePick', 'warmVoice', 'warmBeep'];   // עמוד משלו בהגדרות (9.12.2026): שיהיה ברור איפה העוצמה וסוג הקול
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
   liftClose: 'מתי הרכבלים נסגרים. לפיה מחושבת התראת החזרה', returnAlerts: 'התראה כשצריך להתחיל לחזור לרכבל 83 (לפי המיקום וסיום הגלישה בלו״ז)',
   offRoute: 'רטט והקראה כשסוטים מתוכנית או ממסלול ניווט', track: 'בימי הטיול ההקלטה מתחילה לבד בפתיחה (06:00–19:00). עצירה ידנית תקפה עד מחר',
   warmVoice: 'הקראה בעברית של שם התרגיל', warmBeep: 'צפצוף ורטט בסוף כל תרגיל', mapStyle: 'טופוגרפית: קווי גובה ושבילים. לוויין: צילום אמיתי. רחובות: מפת OSM רגילה. שטח בלבד: בלי רשת בכלל. בלי קליטה תמיד מוצג רקע השטח שבאפליקציה'};
 function pfPages(){
   const s = clState(), n = clAllReqs().length, P = ל.POWER[pref('power')] || ל.POWER.normal;
-  return [['ski', '⛷️', 'סקי', `${pref('pass') === 'local' ? 'Val Gardena – Alpe di Siusi' : 'Dolomiti Superski'} · רכבלים נסגרים ${pref('liftClose')}`],
+  return [['voice', '🔊', 'קול והקראה', voiceSub()],
+    ['ski', '⛷️', 'סקי', `${pref('pass') === 'local' ? 'Val Gardena – Alpe di Siusi' : 'Dolomiti Superski'} · רכבלים נסגרים ${pref('liftClose')} · חזרה, סטייה, הקלטה`],
     ['power', '🔋', 'סוללה ורשת', pref('offline') ? '✈️ ללא אינטרנט' : 'עדכונים: ' + P.label],
     ['group', '👥', 'קבוצה', (n ? `📨 ${n} · ` : '') + (s.lists[0] ? s.lists[0].name + (pref('shareLoc') ? ' · 📍 מיקום משותף' : '') : s.pend.length ? '⏳ מחכה לאישור' : 'יצירה או הצטרפות')],
     ['look', '🎨', 'תצוגה ולשוניות', `${{system: 'לפי הטלפון', light: 'בהיר', dark: 'כהה'}[D.config.theme || 'system']} · מפה: ${ל.BASEMAPS[pref('mapStyle')].label} · גודל ${Object.fromEntries(FS_NAMES)[fsNow()]}`],
-    ['behav', '⚙️', 'התנהגות', 'רטט, יציאה, צליל טיימר'],
+    ['behav', '⚙️', 'התנהגות', 'רטט, שאלה לפני יציאה, צליל בטיימר'],
     NATIVE && ['phone', '📱', 'טלפון והרשאות', 'מיקום ברקע, התראות, סוללה'],
     ['data', '📤', 'ייצוא וגיבוי', 'גיבוי, שחזור, אקסל, GPX'],
     ['about', 'ℹ️', 'גרסאות ואודות', updAvail() ? '🔴 יש גרסה חדשה: עדכון גרסה' : 'עדכון גרסה, קרדיטים']].filter(Boolean);
 }
+function voiceSub(){
+  if(!pref('voice')) return '🔇 מושתק · עוצמה, סוג קול, גובה';
+  const p = (ל.SKI_PREFS.find(x => x.k === 'voicePitch').options.find(o => o[0] === String(pref('voicePitch'))) || [0, 'רגיל'])[1];
+  const r = (ל.SKI_PREFS.find(x => x.k === 'voiceRate').options.find(o => o[0] === String(pref('voiceRate'))) || [0, 'מהיר'])[1];
+  return `עוצמה ${pref('voiceVol')}/10 · מהירות: ${r} · ${(() => { const i = (VOICES || []).findIndex(x => x.name === pref('voicePick')); return i >= 0 ? voiceLabel(VOICES[i], i) : pref('voicePick') ? 'קול שנבחר' : 'קול רגיל'; })()} · גובה ${p}`;
+}
+// חיפוש בהגדרות (9.12.2026): מחפש בכל העמודים, לוחצים ← העמוד נפתח והשורה מהבהבת
+const PF_SEL = 'label, .field > label, button:not([data-volmute]):not([data-saytest]), h3';
+const PF_ALIAS = {'ווליום': 'עוצמה', 'וליום': 'עוצמה', 'volume': 'עוצמה', 'חזק': 'עוצמה', 'חלש': 'עוצמה', 'רמקול': 'קול', 'סאונד': 'קול', 'voice': 'קול', 'צליל': 'צליל', 'טון': 'גובה', 'גיבוי': 'גיבוי', 'backup': 'גיבוי', 'ערכת נושא': 'מראה', 'theme': 'מראה', 'סוללה': 'סוללה', 'בטריה': 'סוללה', 'רשת': 'רשת', 'אינטרנט': 'רשת', 'עדכון': 'עדכון', 'גרסה': 'גרסה', 'שפה': 'קול', 'מפה': 'מפה', 'שקט': 'קול', 'השתק': 'קול', 'דיבור': 'קול', 'הקראה': 'קול', 'מלל': 'קול', 'מהירות': 'מהירות', 'איטי': 'מהירות', 'מהיר': 'מהירות', 'קצב': 'מהירות', 'קריין': 'קול', 'גודל': 'גודל', 'כהה': 'מראה', 'לילה': 'מראה'};
+// חיפוש סלחני (בקשת נדב 9.12.2026): אותיות סופיות, ניקוד, גרשיים, כתיב מלא/חסר (ו/י), אות חסרה/מיותרת/מוחלפת
+const pfNorm = t => String(t).toLowerCase().replace(/[\u0591-\u05C7]/g, '').replace(/[ךםןףץ]/g, c => ({ך: 'כ', ם: 'מ', ן: 'נ', ף: 'פ', ץ: 'צ'})[c])
+  .replace(/[״"׳'`]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+const pfSkel = w => w.length > 2 ? w[0] + w.slice(1).replace(/[וי]/g, '') : w;
+function pfLev(a, b, max){
+  if(Math.abs(a.length - b.length) > max) return max + 1;
+  let p = Array.from({length: b.length + 1}, (_, i) => i);
+  for(let i = 1; i <= a.length; i++){ const c = [i]; let lo = i;
+    for(let j = 1; j <= b.length; j++){ c[j] = Math.min(p[j] + 1, c[j - 1] + 1, p[j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)); lo = Math.min(lo, c[j]); }
+    if(lo > max) return max + 1; p = c; }
+  return p[b.length];
+}
+/** מילה מהחיפוש (w) מול מילה מהטקסט (x): חלק מהמילה, או קרוב אליה (אות אחת במילה קצרה, שתיים בארוכה), גם בלי ו/י */
+function pfWord(w, x){
+  if(!w || !x) return false;
+  if(x.includes(w)) return true;
+  const sw = pfSkel(w), sx = pfSkel(x);
+  if(sw.length >= 3 && sx.includes(sw)) return true;   // כתיב חסר/מלא: "עצמה" = "עוצמה"
+  if(w.length < 4) return false;
+  const tol = w.length >= 7 ? 2 : 1;
+  if(pfLev(w, x, tol) <= tol) return true;   // אות חסרה, מיותרת או מוחלפת
+  return w.length >= 5 && x.length > w.length && pfLev(w, x.slice(0, w.length), tol) <= tol;   // תחילת מילה
+}
+function pfFind(q){
+  q = q.trim().toLowerCase(); if(!q) return [];
+  const qw = pfNorm(q).split(' ').filter(Boolean);
+  // לכל מילה בחיפוש: היא עצמה, או מילה נרדפת (ווליום ← עוצמה). כל מילה חייבת להימצא
+  const near = (w, k) => w === k || (w.length >= 4 && pfLev(w, k, w.length >= 7 ? 2 : 1) <= (w.length >= 7 ? 2 : 1));
+  const alts = qw.map(w => [w, ...Object.entries(PF_ALIAS).filter(([k]) => near(w, pfNorm(k))).map(([, b]) => pfNorm(b))]);
+  const hit = t => { const tw = pfNorm(t).split(' '); return alts.every(A => A.some(a => a.split(' ').every(w => tw.some(x => pfWord(w, x))))); }, out = [], seen = new Set();
+  for(const [k, i, t, sub] of pfPages()){
+    if(hit(t) || hit(sub || '')) out.push({k, i, t, idx: -1, txt: t, sub: sub || ''});
+    const box = document.querySelector(`.pf-pg[data-pg="${k}"]`); if(!box) continue;
+    box.querySelectorAll(PF_SEL).forEach((el, idx) => {
+      const all = el.textContent.replace(/\s+/g, ' ').trim(); if(!all || !hit(all)) return;
+      const main = ((el.querySelector('span') || el).childNodes[0]?.textContent || all).replace(/\s+/g, ' ').trim() || all;
+      const key = k + '|' + main; if(seen.has(key)) return; seen.add(key);
+      out.push({k, i, t, idx, txt: main.length > 70 ? main.slice(0, 68) + '…' : main, sub: 'הגדרות ← ' + t});
+    });
+  }
+  const ex = r => qw.every(w => pfNorm(r.txt + ' ' + r.sub).includes(w)) ? 0 : 1;
+  return out.map((r, i) => [ex(r), i, r]).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(x => x[2]).slice(0, 40);
+}
+function pfSearch(){
+  const q = $('pf-q').value, r = pfFind(q);
+  $('pf-menu').hidden = !!q.trim() || !!pfPage;
+  $('pf-res').innerHTML = !q.trim() ? '' : r.length ? r.map(x => `<button type="button" class="more-row" data-sres="${x.k}" data-sidx="${x.idx}"><span class="i">${x.i}</span><span class="b"><span class="t">${esc(x.txt)}</span><span class="s">${esc(x.sub)}</span></span><span class="side">‹</span></button>`).join('')
+    : '<div class="pf-none">לא נמצא. נסו מילה אחרת (למשל: קול, מפה, גיבוי)</div>';
+}
+function pfJump(k, idx){
+  $('pf-q').value = ''; $('pf-res').innerHTML = ''; pfGo(k);
+  if(idx < 0) return;
+  requestAnimationFrame(() => { const el = document.querySelectorAll(`.pf-pg[data-pg="${k}"] ${PF_SEL.split(', ').join(`, .pf-pg[data-pg="${k}"] `)}`)[idx];
+    const row = el && (el.closest('label, .field') || el); if(!row) return;
+    row.scrollIntoView({block: 'center'}); row.classList.remove('pf-flash'); void row.offsetWidth; row.classList.add('pf-flash'); });
+}
+$('pf-q').addEventListener('input', pfSearch);
+$('pf-res').addEventListener('click', e => { const b = e.target.closest('[data-sres]'); if(b) pfJump(b.dataset.sres, +b.dataset.sidx); });
 function pfShow(){
   const pages = pfPages(), cur = pages.find(p => p[0] === pfPage);
   if(!cur) pfPage = null;
-  $('pf-menu').hidden = !!pfPage; $('pf-back').hidden = !pfPage; $('pf-home').hidden = !!pfPage;
+  $('pf-menu').hidden = !!pfPage || !!$('pf-q').value.trim(); $('pf-sw').hidden = !!pfPage; $('pf-back').hidden = !pfPage; $('pf-home').hidden = !!pfPage;
   $('pf-h').textContent = cur ? cur[1] + ' ' + cur[2] : '⚙️ הגדרות';
   if(!pfPage) $('pf-menu').innerHTML = `<button type="button" class="pf-prof" data-prof="1">${avatar({uid: 'me', me: true, name: clMyName()})}<span style="flex:1"><b>${esc((D.config.userName || '').trim() || 'עוד אין שם')}</b><span class="muted">${myPhoto() ? 'התמונה והשם שהחברים רואים' : 'הוספת תמונה ושם'} · ✏️ עריכה</span></span></button>` + pages.map(([k, i, t, x]) => `<button type="button" class="more-row${k === 'about' && updAvail() ? ' upd' : ''}" data-pg="${k}"><span class="i">${i}</span><span class="b"><span class="t">${t}</span><span class="s">${esc(x)}</span></span><span class="side">‹</span></button>`).join('');
   document.querySelectorAll('#scr-prefs .pf-pg').forEach(el => el.hidden = el.dataset.pg !== pfPage);
@@ -3591,13 +3745,13 @@ async function voicesLoad(){
     if(NATIVE){ const r = await NPhone.voices(); VOICES = (r?.voices || []).map(v => ({name: v.name, net: !!v.net})); }
     else { let L = speechSynthesis.getVoices(); if(!L.length) await new Promise(ok => { speechSynthesis.onvoiceschanged = ok; setTimeout(ok, 1500); }); VOICES = speechSynthesis.getVoices().filter(v => /^(he|iw)/i.test(v.lang)).map(v => ({name: v.name, net: !v.localService})); }
   }catch(e){ VOICES = []; }
-  if(pfPage === 'ski') renderPrefs();
+  if(screen === 'prefs') renderPrefs();   // גם בתפריט: השורה מראה את שם הקול
   return VOICES;
 }
 /** שם ברור לקול: "קול 1" וכו', בלי השם הטכני. רמז לפי השם (נשי/גברי) כשיש */
 const voiceLabel = (v, i) => `קול ${i + 1}` + (/female|אישה|-f\b|#female/i.test(v.name) ? ' (נשי)' : /male|גבר|-m\b|#male/i.test(v.name) ? ' (גברי)' : '') + (v.net ? ' · צריך אינטרנט' : '');
 /** שולחים לטלפון את ההגדרות, כדי שגם השירות ברקע (מסך כבוי) ידבר באותה עוצמה ובאותו קול */
-function voicePush(){ if(NATIVE) NPhone.voiceCfg?.({vol: +pref('voiceVol') || 7, voice: pref('voicePick') || '', pitch: +pref('voicePitch') || 1}).catch(() => {}); }
+function voicePush(){ if(NATIVE) NPhone.voiceCfg?.({vol: +pref('voiceVol') || 7, voice: pref('voicePick') || '', pitch: +pref('voicePitch') || 1, rate: +pref('voiceRate') || 1.4}).catch(() => {}); }
 function prefRow(k){
   const p = ל.SKI_PREFS.find(x => x.k === k), v = pref(k), note = p.note || SKI_NOTE[k] || '';
   if(p.type === 'range') return `<div class="field vol-f${pref('voice') ? '' : ' muted-f'}"><label for="sp-${k}">${esc(p.label)}: <b id="sp-${k}-n">${pref('voice') ? bdi(v + '/10') : 'מושתק'}</b></label>
@@ -3627,6 +3781,7 @@ function renderPrefs(){
   $('pf-fs-n').textContent = fsNow() === 'auto' ? `מותאם למסך ולגופן של הטלפון: ${Math.round(autoZoom() * 100)}%` : '';
   $('s-accent').value = accentNow();
   $('pf-behav').innerHTML = PF_TOGGLES.map(([k, t, sub, def]) => `<label><span>${t}<small>${sub}</small></span><input type="checkbox" data-tg="${k}"${(D.config[k] ?? def) ? ' checked' : ''}></label>`).join('');
+  $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
   $('pf-ski').innerHTML = SKI_PAGE.map(prefRow).join('');
   $('pf-mapstyle').innerHTML = prefRow('mapStyle') + '<h2 style="margin:12px 0 6px;font-size:15px">נקודות במפה</h2><div class="pf-tg">' + ['poiFood', 'poiWc', 'poiWater'].map(prefRow).join('') + '</div>';
   // סוללה ורשת
@@ -3718,8 +3873,8 @@ async function setPref(k, v, el){
   if(k === 'shareLoc' && !v && clActive() && CL.user) grpPut('loc', {id: CL.user.uid, uid: CL.user.uid, deleted: true});
   if(k === 'mapStyle' || k.startsWith('poi')) mapDraw();
   if(k === 'voice') trackPush();
-  if(['voiceVol', 'voicePitch', 'voicePick'].includes(k)) voicePush();
-  if(k === 'voicePitch') setTimeout(() => speak('בדיקה'), 50);
+  if(['voiceVol', 'voiceRate', 'voicePitch', 'voicePick'].includes(k)) voicePush();
+  if(k === 'voicePitch' || k === 'voiceRate') setTimeout(() => speak('בדיקה של מהירות וגובה הקול'), 50);
   planCache.clear(); renderPrefs();
 }
 $('scr-prefs').addEventListener('change', e => {
