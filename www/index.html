@@ -278,6 +278,32 @@ dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-hei
 #ks-body .btn{width:100%;margin:4px 0;justify-content:flex-start}
 #ks-body .btn .mi{width:24px;text-align:center}
 #fab{position:fixed;left:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:15;width:54px;height:54px;border-radius:18px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(21,101,192,.4)}
+/* מה מתנגן (בקשת נדב 12.12.2026): כרטיס כמו במסך הנעילה של הטלפון: העטיפה ברקע, שם השיר והאמן, פס התקדמות, ⏮ ⏯ ⏭.
+   לחיצה על הכרטיס (לא על כפתור) פותחת את הנגן. רק כשמשהו מתנגן */
+#music-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:59;width:min(94vw,440px);height:126px;box-sizing:border-box;border-radius:24px;overflow:hidden;color:#fff;
+  background:#1f2a36 center/cover no-repeat;box-shadow:0 4px 16px #0004;cursor:pointer;user-select:none;-webkit-user-select:none}
+#music-bar::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.72) 75%)}
+#music-bar.noart{background:linear-gradient(135deg,#2b3a4d,#151d27)}
+#music-bar>*{position:relative}
+#music-bar .mh{position:absolute;top:12px;right:16px;left:80px;display:flex;align-items:center;gap:7px;font-size:12px;opacity:.85}
+#music-bar .mh i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#1DB954;font-size:11px}
+#music-bar .mh i.other{background:rgba(255,255,255,.25)}
+#music-bar .mt{position:absolute;top:38px;right:16px;left:84px;min-width:0}
+#music-bar .mt b,#music-bar .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#music-bar .mt b{font-size:18px;line-height:1.25}#music-bar .mt small{font-size:14px;opacity:.8;margin-top:1px}
+#music-bar .mp{position:absolute;top:22px;left:16px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0005}
+#music-bar .mr{position:absolute;bottom:10px;left:10px;right:10px;display:flex;align-items:center;gap:6px;direction:ltr}
+#music-bar .mc{width:38px;height:32px;border:0;background:none;color:#fff;flex:none;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+#music-bar .mc:active,#music-bar .mp:active{opacity:.7}
+#music-bar .sk{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}#music-bar .sk i{display:block;height:100%;background:#fff;width:0}
+#music-bar .tm{font-size:11px;opacity:.8;min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
+#music-bar.paused .sk i{opacity:.6}
+html.has-timer #music-bar{top:calc(var(--st) + 46px)}
+html.has-music #hero,html.has-music main.screen{padding-top:calc(var(--st) + 140px)}
+html.has-music.has-timer #hero,html.has-music.has-timer main.screen{padding-top:calc(var(--st) + 180px)}
+html.has-music #map-wrap{top:calc(var(--st) + 138px)}
+html.has-music.has-timer #map-wrap{top:calc(var(--st) + 178px)}
+html.chrome-off #music-bar{display:none}html.chrome-off.has-music #map-wrap{top:0}
 #timer-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px}
 #timer-bar .tm{background:#13233B;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:8px;cursor:pointer}
 #timer-bar .tm.done{background:var(--bad)}
@@ -351,13 +377,16 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 .ico-stop{display:inline-block;width:18px;height:18px;border-radius:3px;background:#fff}
 .ico-arrow{display:inline-block;width:0;height:0;border-style:solid;border-width:9px 0 9px 15px;border-color:transparent transparent transparent #fff}
 .map-north{position:absolute;left:10px;top:150px;z-index:4;width:42px;height:42px;border-radius:50%;border:0;background:#fff;box-shadow:var(--sh);display:flex;align-items:center;justify-content:center;padding:0}
-.nav-pause{position:absolute;left:0;right:0;bottom:0;z-index:6}   /* בהשהיה המפה פתוחה: אפשר לגרור, להגדיל וללחוץ על מסלולים (8.12.2026) */
-#map-wrap.nav.paused .map-ctl{bottom:236px}
-.nav-pause .sheet{position:relative;background:var(--card,#fff);color:var(--ink,#13233B);border-radius:22px 22px 0 0;box-shadow:0 -4px 20px #0004;padding:14px 14px 14px;text-align:center}
-[data-theme=dark] .nav-pause .sheet{background:#14202f;color:#eef}
-.nav-pause h3{margin:0 0 4px;font-size:20px}.nav-pause p{margin:0 0 12px;opacity:.7;font-size:14px}
-.nav-pause button{display:flex;align-items:center;justify-content:center;gap:12px;width:100%;border:0;border-radius:14px;padding:15px;font:700 18px Rubik,sans-serif;margin-top:10px;color:#fff}
-.nb-go{background:#2f80ed}.nb-end{background:#E53935}
+.nav-pause{position:absolute;left:8px;right:8px;bottom:10px;z-index:6}   /* בהשהיה המפה פתוחה: אפשר לגרור, להגדיל וללחוץ על מסלולים (8.12.2026) */
+#map-wrap.nav.paused .map-ctl{bottom:78px}
+/* השהיה רגועה (בקשת נדב 12.12.2026): אותם כפתורים, בפס קטן ושקוף-למחצה למטה, ולא חלון גדול */
+.nav-pause .sheet{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--card,#fff) 88%,transparent);color:var(--ink,#13233B);border-radius:16px;box-shadow:0 2px 10px #0002;padding:7px 8px 7px 10px;backdrop-filter:blur(6px)}
+[data-theme=dark] .nav-pause .sheet{background:rgba(20,32,47,.88);color:#eef}
+.nav-pause .np-t{flex:1;min-width:0;font-size:14px;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nav-pause button{display:flex;align-items:center;gap:7px;border:0;border-radius:12px;padding:9px 13px;font:600 15px Rubik,sans-serif;flex:none}
+.nav-pause .ico-arrow{border-width:6px 0 6px 10px;border-color:transparent transparent transparent currentColor}.nav-pause .ico-stop{width:11px;height:11px;border-radius:2px;background:currentColor}
+.nb-go{background:rgba(47,128,237,.14);color:#1f6fd6}.nb-end{background:rgba(229,57,53,.1);color:#d32f2f}
+[data-theme=dark] .nb-go{color:#7fb4ff}[data-theme=dark] .nb-end{color:#ff8a80}
 .rowdel{border:0;background:none;font-size:18px;padding:4px 6px;cursor:pointer;opacity:.75}
 </style>
 </head>
@@ -392,8 +421,8 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
     <div id="nav-card" class="nav-card" hidden></div>
     <button type="button" id="map-north" class="map-north" hidden aria-label="צפון למעלה"><svg viewBox="0 0 24 24" width="24" height="24"><path d="M12 2l5 10h-10z" fill="#E53935"/><path d="M12 22l-5-10h10z" fill="#90A4AE"/></svg></button>
     <div id="nav-bot" class="nav-bot" hidden></div>
-    <div id="nav-pause" class="nav-pause" hidden><div class="sheet"><h3>הניווט מושהה</h3><p>התוכנית נשמרת. אפשר להמשיך מאותו מקום</p>
-      <button type="button" class="nb-go" data-navgo="1"><span class="ico-arrow"></span>המשך ניווט</button><button type="button" class="nb-end" data-navend="1"><span class="ico-stop"></span>סיום הניווט</button></div></div>
+    <div id="nav-pause" class="nav-pause" hidden><div class="sheet"><span class="np-t" title="התוכנית נשמרת. אפשר להמשיך מאותו מקום">⏸ מושהה · התוכנית נשמרת</span>
+      <button type="button" class="nb-go" data-navgo="1"><span class="ico-arrow"></span>המשך</button><button type="button" class="nb-end" data-navend="1"><span class="ico-stop"></span>סיום</button></div></div>
     <div class="map-ctl" id="map-ctl">
       <button type="button" data-mc="search" aria-label="חיפוש מסלול או רכבל">🔍</button>
       <button type="button" data-mc="in" aria-label="הגדלה">+</button>
@@ -523,7 +552,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 23;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 24;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1627,6 +1656,68 @@ function speak(text){
     speechSynthesis.cancel(); speechSynthesis.speak(u); }catch(e){}
 }
 
+/* --- מה מתנגן (בקשת נדב 12.12.2026): ספוטיפיי או כל נגן, בפס קטן למעלה. רק בטלפון, רק כשיש שיר, ואפשר לכבות בהגדרות ---
+   אנדרואיד מראה את השיר רק לאפליקציה עם "גישה להתראות" (ההתראות עצמן לא נקראות) */
+let MUSIC = null, MUSIC_ACC = null;
+function musicRender(m){
+  MUSIC = m && m.title && pref('music') ? m : null;
+  let bar = $('music-bar');
+  document.documentElement.classList.toggle('has-music', !!MUSIC);
+  if(!MUSIC){ if(bar) bar.remove(); return; }
+  if(!bar || bar.parentNode !== topLayer()){ if(bar) bar.remove(); bar = document.createElement('div'); bar.id = 'music-bar'; bar.setAttribute('role', 'button'); bar.dataset.mu = 'open'; topLayer().appendChild(bar); }
+  const sp = /spotify/i.test(m.pkg || m.app || '');
+  bar.setAttribute('aria-label', 'פתיחת ' + (m.app || 'הנגן'));
+  const h = `<div class="mh"><i class="${sp ? '' : 'other'}">${sp ? '♫' : '🎵'}</i><span>${esc(m.app || 'מוזיקה')}</span></div>`
+    + `<div class="mt"><b>${esc(m.title)}</b>${m.artist ? '<small>' + esc(m.artist) + '</small>' : ''}</div>`
+    + `<button type="button" class="mp" data-mu="${m.playing ? 'pause' : 'play'}" aria-label="${m.playing ? 'עצירה' : 'ניגון'}">${m.playing ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>'}</button>`
+    + `<div class="mr"><button type="button" class="mc" data-mu="prev" aria-label="השיר הקודם"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM9.5 12L19 5v14z"/></svg></button><span class="tm" data-t="pos"></span><span class="sk"><i></i></span><span class="tm" data-t="dur"></span><button type="button" class="mc" data-mu="next" aria-label="השיר הבא"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM14.5 12L5 19V5z"/></svg></button></div>`;
+  if(bar._h !== h){ bar._h = h; bar.innerHTML = h; }
+  const art = m.art || '';
+  if(bar._art !== art){ bar._art = art; bar.style.backgroundImage = art ? `url("${art}")` : ''; bar.classList.toggle('noart', !art); }
+  bar.classList.toggle('paused', !m.playing);
+  musicProgress();
+}
+/** פס ההתקדמות: מחשבים מהמיקום האחרון שהנגן דיווח, כל שנייה */
+const musicT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+function musicProgress(){
+  const bar = $('music-bar'), m = MUSIC; if(!bar || !m) return;
+  const dur = +m.dur || 0, pos = Math.min(dur || Infinity, (+m.pos || 0) + (m.playing && m.at ? (Date.now() - m.at) * (+m.speed || 1) : 0));
+  const i = bar.querySelector('.sk i'); if(i) i.style.width = dur ? (pos / dur * 100).toFixed(1) + '%' : '0';
+  const a = bar.querySelector('[data-t="pos"]'), b = bar.querySelector('[data-t="dur"]');
+  if(a) a.textContent = dur ? musicT(pos) : ''; if(b) b.textContent = dur ? musicT(dur) : '';
+}
+setInterval(musicProgress, 1000);
+let MUSIC_ART = {key: '', art: ''};
+async function musicPoll(){
+  if(!NATIVE || !NPhone?.nowPlaying || document.hidden) return;
+  if(!pref('music')) return musicRender(null);
+  try{ const r = await NPhone.nowPlaying({artKey: MUSIC_ART.key}); const acc = !!r?.access; if(acc !== MUSIC_ACC){ MUSIC_ACC = acc; musicAccUi(); }
+    if(r && r.art != null && r.key){ MUSIC_ART = {key: r.key, art: r.art}; }   // העטיפה נשלחת רק כשהשיר מתחלף
+    if(r && r.key === MUSIC_ART.key) r.art = MUSIC_ART.art;
+    musicRender(acc ? r : null); }catch(e){}
+}
+// חלון שנפתח/נסגר: הפס עובר לשכבה העליונה (כמו פס הטיימרים)
+setInterval(() => { const b = $('music-bar'); if(MUSIC && (!b || b.parentNode !== topLayer())) musicRender(MUSIC); }, 400);
+if(NATIVE){ setInterval(musicPoll, 2500); document.addEventListener('visibilitychange', musicPoll); setTimeout(musicPoll, 1500); }
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('#music-bar [data-mu]') || e.target.closest?.('#music-bar'); if(!b) return;   // לחיצה על הכרטיס עצמו (לא על כפתור): פותחת את הנגן
+  const act = b.dataset.mu; navigator.vibrate?.(20);
+  if(MUSIC && (act === 'play' || act === 'pause')){ const now = Date.now(), m = MUSIC, pos = (+m.pos || 0) + (m.playing && m.at ? now - m.at : 0); musicRender(Object.assign({}, m, {playing: act === 'play', pos, at: now})); }
+  NPhone?.mediaCtl?.({act}).catch(() => {}); setTimeout(musicPoll, 500);
+}, true);
+/** בהגדרות (קול והקראה): אם אין גישה, הסבר ושני כפתורים */
+function musicAccUi(){
+  const el = $('music-acc'); if(!el) return;
+  if(!NATIVE){ el.innerHTML = '<div class="note">🎵 מה מתנגן: רק באפליקציה בטלפון</div>'; return; }
+  if(!pref('music') || MUSIC_ACC !== false){ el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="field"><div class="note" style="margin:0 0 6px">🎵 כדי לראות מה מתנגן צריך לאשר לאפליקציה "גישה להתראות" (ההתראות עצמן לא נקראות). אם האישור אפור: קודם 1, ואז 2.</div>
+    <div class="btns" style="margin:0"><button type="button" class="btn" data-muacc="info">1. פרטי האפליקציה ← ⋮ ← התרת הגדרות מוגבלות</button><button type="button" class="btn navy" data-muacc="list">2. גישה להתראות ← ${esc(APP_NAME)}</button></div></div>`;
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-muacc]'); if(!b) return;
+  (b.dataset.muacc === 'info' ? NPhone?.appInfoOpen?.() : NPhone?.mediaAccessOpen?.())?.catch?.(() => {});
+});
+
 /* =====================================================================
    לו"ז: ציר היום, "המצב הנוכחי" ו"הדבר הבא", מזג אוויר קטן למעלה (לחיצה: תחזית לכל ימי הטיול)
    ===================================================================== */
@@ -2079,6 +2170,8 @@ function drawMap(v, o){
       if(L.arr){ let ac; for(const [p, i] of all) ac = arrows(p, L.grey ? '#9E9E9E' : ecol(i), L.arr, 70, ac); }
       c.globalAlpha = 1;
     };
+    if(o.toRoute && o.me){ const a = toScr(v, PJ(o.me.lat, o.me.lon)), b = toScr(v, PJ(o.toRoute[0], o.toRoute[1]));
+      c.save(); c.beginPath(); c.moveTo(a[0], a[1]); c.lineTo(b[0], b[1]); c.setLineDash([8, 7]); c.lineWidth = 4; c.strokeStyle = PLAN_COL; c.globalAlpha = .8; c.stroke(); c.restore(); dot(c, b, 8, '#2E9E5B'); }
     if(o.tiers){
       const T = o.tiers, sp = T.split;
       draw(T.done, sp ? [[prj(sp.before), sp.e]] : [], {w: Math.max(1.6, lw * .6), a: .45, grey: true});
@@ -2290,6 +2383,7 @@ const mapOpts = () => {
     pois: true, sel: mapSel, point: mapPoint, pick: meetPick, meet: meetPick ? null : ל.meetActive(grp('meet'), Date.now()), me: myPos() && Object.assign({}, myPos(), {st: liveSt, hd: myHeading()}), friends: friendsLive(),
     route: NAV ? NAV.compiled.edges : pc ? pc.edges : null, slope: !NAV && pc ? planSlopes(pc) : null, done: NAV ? NAV.st.done : null, doneK: NAV ? NAV.st.doneK || [] : null,
     tiers: NAV && NAV.view ? ל.navTiers(G, NAV.compiled.edges, NAV.view.k, NAV.view.along) : null,
+    toRoute: NAV && NAV.view && NAV.view.approach ? navEntry() : null,
     track: replay ? replay.lines : null, replay: replay?.at || null,
   };
 };
@@ -2554,7 +2648,10 @@ function navStartR(r, name, planId){
   if(!r || !r.edges || !r.edges.length) return toast('כבר שם 🙂');
   const old = NAV;
   NAV = {compiled: r, st: ל.navStart(r), name, planId: planId || null, view: null, t0: Date.now(), lastT: Date.now(), own: !!(old && old.own)};
-  popClose(); fitRoute(r.edges); navTick(); renderMap(); FOLLOW = true; NORTH = false; renderNav(); followApply(); mapDraw();
+  popClose(); fitRoute(r.edges); navTick(); renderMap(); NORTH = false;
+  // רחוק מהמסלול או לא בכיוון שלו (12.12.2026, כמו באופניים): רואים את כל המסלול ואותי, וקו מקווקו אליו. המעקב מתחיל כשמצטרפים
+  FOLLOW = !(NAV.view && NAV.view.approach); if(!FOLLOW) fitRoute(r.edges, myPos());
+  renderNav(); followApply(); mapDraw();
   speak('ניווט');
   if(planId) navPlanBg();
   else { store(NAV_KEY, null); if(old && old.planId) trackPush(); }
@@ -2577,7 +2674,8 @@ function navRestore(){
   const p = live(D.plans).find(x => x.id === s.planId);
   if(!p || (NATIVE && !recRunning) || Date.now() - s.t0 > 12 * 3600e3){ store(NAV_KEY, null); return; }
   const c = ל.planCompile(G, p.els || [], ropts()); if(!c.edges.length) return;
-  NAV = {compiled: c, st: ל.navStart(c), name: s.name, planId: s.planId, view: null, t0: s.t0, lastT: s.t0 - 1, own: !!s.own};
+  // חזרה לניווט שכבר רץ: כבר "על המסלול" (12.12.2026)
+  NAV = {compiled: c, st: Object.assign(ל.navStart(c), {joined: true}), name: s.name, planId: s.planId, view: null, t0: s.t0, lastT: s.t0 - 1, own: !!s.own};
   mapTab = s.planId; navTick(); renderMap(); FOLLOW = true; renderNav();
 }
 function navToPoint(pt, name){
@@ -2612,15 +2710,38 @@ function navTick(){
   for(const ev of r.events){
     if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטייה'); notifyNow('⚠️ סטייה מהמסלול', `${Math.round(ev.d)} מ׳ מהמסלול של ${NAV.name}`, 'ski'); }
     if(ev.type === 'back') speak('חזרה');
+    if(ev.type === 'joined' && !NAV.dragged && !NAV.paused){ navigator.vibrate?.(120); FOLLOW = true; setTimeout(followApply, 0); }
     if(ev.type === 'arrived'){ speak('הגעת'); toast('🏁 הגעת: ' + NAV.name, {ms: 5000}); }
   }
+  navSayTick();
+}/** הנחיה קולית לפני פנייה (בקשת נדב 12.12.2026): פעם אחת לכל פנייה, כ-60 מ׳ לפני (או 9 שניות במהירות גבוהה).
+    בטלפון כשהאפליקציה ברקע / המסך כבוי, השירות ברקע אומר אותה (navTurns ב-trackCfg), ולא כאן */
+const NAV_SAY_M = 60;
+function navSayTick(){
+  const v = NAV && NAV.view;
+  if(!v || v.off || v.approach || NAV.paused || !pref('voice') || !pref('navVoice') || (NATIVE && document.hidden)) return;
+  if(NAV.mansFor !== NAV.compiled){ NAV.mans = ל.navManeuvers(G, NAV.compiled.edges, NAV_MAN); NAV.mansFor = NAV.compiled; }
+  const nx = ל.navNext(G, NAV.compiled.edges, NAV.mans, v.k, v.along); if(!nx) return;
+  const lead = Math.max(NAV_SAY_M, (myKmh() || 0) / 3.6 * 9);
+  NAV.said = NAV.said || new Set();
+  if(nx.dist > lead || NAV.said.has(nx.m.at)) return;
+  NAV.said.add(nx.m.at);
+  const t = ל.navSay(G, nx.m); if(t) speak(t);
 }
+/** המהירות שלי עכשיו (קמ״ש) לפי 10 השניות האחרונות, או null */
+function myKmh(){
+  const P = [...track.pts.slice(-15), ...LIVEPTS].sort((a, b) => a.t - b.t), p = P[P.length - 1]; if(!p || Date.now() - p.t > 15e3) return null;
+  const q = P.find(x => p.t - x.t <= 10e3 && p.t - x.t >= 3e3); return q ? ל.hav(q.lat, q.lon, p.lat, p.lon) / ((p.t - q.t) / 1000) * 3.6 : null;
+}
+
 /* =====================================================================
    ניווט כמו וויז (בקשת נדב 8.12.2026): כרטיס פנייה למעלה, חץ כחול לכיוון שלי, מפה שמסתובבת ועוקבת,
    פס למטה עם עצירה גדולה, ואחרי עצירה: המשך או סיום. סקי: כל צומת עם מסלול אחר הוא פנייה.
    ===================================================================== */
 const NAV_MAN = {};
 let FOLLOW = false, NORTH = false, LIVEPTS = [];
+/** הנקודה במסלול שאליה מגיעים (בדרך להתחלה): הקרובה מבין ההתחלה והמקום שבו אני "תופס" את המסלול */
+function navEntry(){ const v = NAV && NAV.view, e = v && G.edges[NAV.compiled.edges[v.k]]; if(!e) return null; const p = myPos(); return p ? ל.pointAlong(e.g, ל.nearOnLine(e.g, p.lat, p.lon).along) : e.g[0]; }
 /** הכיוון שלי במעלות: בניווט לפי המסלול (יציב), אחרת לפי התנועה. עומד במקום: null */
 function myHeading(){
   if(NAV && NAV.view && !NAV.view.off && !NAV.paused) return ל.routeHeading(G, NAV.compiled.edges, NAV.view.k, NAV.view.along);
@@ -2678,6 +2799,10 @@ function renderNav(){
   const v = NAV.view, eids = NAV.compiled.edges;
   let h = '', off = false;
   if(!v) h = `<div class="mn"><div class="ar">⌛</div><div><div class="ds" style="font-size:22px">${esc(NAV.name)}</div><div class="wh">מחכה למיקום…</div></div></div>`;
+  else if(v.approach){
+    const cur = G.edges[eids[v.k]];
+    h = `<div class="mn"><div class="ar">🚩</div><div><div class="ds">${navDist(v.offBy)}</div><div class="wh">אל ${v.k ? 'המסלול' : 'תחילת המסלול'} ${navBadge(cur?.el)}<span class="nm">${esc(navElName(cur?.el))}</span></div></div></div>`;
+  }
   else if(v.off){
     off = true; const cur = G.edges[eids[v.k]];
     h = `<div class="mn"><div class="ar">⚠️</div><div><div class="ds">${navDist(v.offBy)}</div><div class="wh">מהמסלול ${navBadge(cur?.el)}</div></div></div>`;
@@ -2792,9 +2917,11 @@ async function recStart(manual){
 function trackCfg(){
   const pp = ל.powerPlan(D.config, groupSize(), 0), sh = shareCfg();
   const c = {gpsMs: pp.gpsMs, stillGpsMs: (ל.POWER[pp.profile] || ל.POWER.normal).stillGpsMs, gpsMinM: pp.gpsMinM, title: '⛷️ ' + APP_NAME + ' מקליט', share: sh ? JSON.stringify(sh) : '', voice: !!pref('voice')};
-  if(NAV && NAV.planId) Object.assign(c, {title: '🧭 ' + APP_NAME + ' · ניווט', route: ל.routePoints(G, NAV.compiled.edges, 15), routeName: NAV.name, routeAt: NAV.at || NAV.t0, routeK: 0});
+  if(NAV && NAV.planId) Object.assign(c, {title: '🧭 ' + APP_NAME + ' · ניווט', route: ל.routePoints(G, NAV.compiled.edges, 15), routeName: NAV.name, routeAt: NAV.at || NAV.t0, routeK: 0, navVoice: !!pref('navVoice'), turns: navTurns()});
   return c;
 }
+/** ההנחיות הקוליות לשירות ברקע: [[מרחק מתחילת המסלול במטרים, טקסט], ...] (12.12.2026) */
+function navTurns(){ return ל.navManeuvers(G, NAV.compiled.edges, NAV_MAN).map(m => [Math.round(m.at), ל.navSay(G, m)]).filter(x => x[1]); }
 /** עדכון השירות ברקע (התחלת ניווט, עריכה, סיום) כשההקלטה כבר רצה */
 async function trackPush(){ if(NATIVE && recRunning) try{ await NPhone.trackStart(trackCfg()); }catch(e){} }
 async function recStop(quiet){
@@ -3642,7 +3769,7 @@ const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
 const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track'];
-const VOICE_PAGE = ['voice', 'voiceVol', 'voiceRate', 'voicePitch', 'voicePick', 'warmVoice', 'warmBeep'];   // עמוד משלו בהגדרות (9.12.2026): שיהיה ברור איפה העוצמה וסוג הקול
+const VOICE_PAGE = ['voice', 'navVoice', 'voiceVol', 'voiceRate', 'voicePitch', 'voicePick', 'warmVoice', 'warmBeep', 'music'];   // עמוד משלו בהגדרות (9.12.2026): שיהיה ברור איפה העוצמה וסוג הקול
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
   liftClose: 'מתי הרכבלים נסגרים. לפיה מחושבת התראת החזרה', returnAlerts: 'התראה כשצריך להתחיל לחזור לרכבל 83 (לפי המיקום וסיום הגלישה בלו״ז)',
   offRoute: 'רטט והקראה כשסוטים מתוכנית או ממסלול ניווט', track: 'בימי הטיול ההקלטה מתחילה לבד בפתיחה (06:00–19:00). עצירה ידנית תקפה עד מחר',
@@ -3781,7 +3908,8 @@ function renderPrefs(){
   $('pf-fs-n').textContent = fsNow() === 'auto' ? `מותאם למסך ולגופן של הטלפון: ${Math.round(autoZoom() * 100)}%` : '';
   $('s-accent').value = accentNow();
   $('pf-behav').innerHTML = PF_TOGGLES.map(([k, t, sub, def]) => `<label><span>${t}<small>${sub}</small></span><input type="checkbox" data-tg="${k}"${(D.config[k] ?? def) ? ' checked' : ''}></label>`).join('');
-  $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
+  $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div id="music-acc"></div><div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
+  musicAccUi();
   $('pf-ski').innerHTML = SKI_PAGE.map(prefRow).join('');
   $('pf-mapstyle').innerHTML = prefRow('mapStyle') + '<h2 style="margin:12px 0 6px;font-size:15px">נקודות במפה</h2><div class="pf-tg">' + ['poiFood', 'poiWc', 'poiWater'].map(prefRow).join('') + '</div>';
   // סוללה ורשת
@@ -3872,7 +4000,8 @@ async function setPref(k, v, el){
   if(k === 'shareStats' && v) Object.keys(SUM).forEach(shareDayStats);
   if(k === 'shareLoc' && !v && clActive() && CL.user) grpPut('loc', {id: CL.user.uid, uid: CL.user.uid, deleted: true});
   if(k === 'mapStyle' || k.startsWith('poi')) mapDraw();
-  if(k === 'voice') trackPush();
+  if(k === 'voice' || k === 'navVoice') trackPush();
+  if(k === 'music'){ if(!pref('music')) musicRender(null); musicPoll(); musicAccUi(); }
   if(['voiceVol', 'voiceRate', 'voicePitch', 'voicePick'].includes(k)) voicePush();
   if(k === 'voicePitch' || k === 'voiceRate') setTimeout(() => speak('בדיקה של מהירות וגובה הקול'), 50);
   planCache.clear(); renderPrefs();

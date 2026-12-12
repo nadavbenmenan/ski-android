@@ -46,7 +46,17 @@
         <receiver android:name=".BootReceiver" android:exported="false">
             <intent-filter><action android:name="android.intent.action.BOOT_COMPLETED" /></intent-filter>
         </receiver>
+        <!-- מה מתנגן (12.12.2026): גישה להתראות היא הדרך היחידה לראות ולשלוט במוזיקה. ההתראות עצמן לא נקראות -->
+        <service android:name=".MediaListener" android:label="@string/app_name" android:exported="true"
+            android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
+            <intent-filter><action android:name="android.service.notification.NotificationListenerService" /></intent-filter>
+        </service>
     </application>
+
+    <!-- מה מתנגן: לראות את שם הנגן ולפתוח אותו (אנדרואיד 11 ומעלה מסתיר אפליקציות אחרות) -->
+    <queries>
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
+    </queries>
 
     <!-- Permissions -->
 

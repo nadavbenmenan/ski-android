@@ -55,7 +55,7 @@ public class LocationService extends Service {
     Location lastSent = null; long lastSentAt = 0; String lastSt = "";
     String idToken = null; long tokenAt = 0;
     // ניווט
-    double[][] route = null; double[] cum = null; String routeName = ""; int rk = 0; long offSince = 0, routeAt = 0, lastNotif = 0; boolean offAlerted = false, arrived = false;
+    double[][] route = null; double[] cum = null; String routeName = ""; int rk = 0; long offSince = 0, routeAt = 0, lastNotif = 0; boolean offAlerted = false, arrived = false, joined = false;
     static final int NAV_ID = 7207;
     android.speech.tts.TextToSpeech tts; boolean ttsReady = false, voice = true;
 
@@ -64,7 +64,7 @@ public class LocationService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         try { if (intent != null && intent.getStringExtra("cfg") != null) cfg = new JSONObject(intent.getStringExtra("cfg")); } catch (Exception ignored) { }
-        voice = cfg.optBoolean("voice", true);   // קול כבוי בהגדרות (8.12.2026)
+        voice = cfg.optBoolean("voice", true); navVoice = cfg.optBoolean("navVoice", true);   // קול כבוי בהגדרות (8.12.2026)
         gpsMs = cfg.optLong("gpsMs", 2000); stillGpsMs = cfg.optLong("stillGpsMs", 10000); minM = (float) cfg.optDouble("gpsMinM", 0);
         String sh = cfg.optString("share", "");
         try { share = sh.isEmpty() ? null : new JSONObject(sh); } catch (Exception e) { share = null; }
@@ -117,9 +117,27 @@ public class LocationService extends Service {
         routeAt = cfg.optLong("routeAt", 0);
         route = new double[a.length()][]; cum = new double[a.length()];
         for (int i = 0; i < a.length(); i++) { org.json.JSONArray q = a.optJSONArray(i); route[i] = new double[]{q.optDouble(0), q.optDouble(1)}; cum[i] = i == 0 ? 0 : cum[i - 1] + dist(route[i - 1][0], route[i - 1][1], route[i][0], route[i][1]); }
-        routeName = nm; rk = cfg.optInt("routeK", 0); offSince = 0; offAlerted = false; arrived = false;
+        routeName = nm; rk = cfg.optInt("routeK", 0); offSince = 0; offAlerted = false; arrived = false; joined = rk > 0;
+        navTrail.clear(); turnNext = 0;
+        org.json.JSONArray tu = cfg.optJSONArray("turns"); int n = tu == null ? 0 : tu.length();
+        turnsAt = new double[n]; turnsTxt = new String[n];
+        for (int i = 0; i < n; i++) { org.json.JSONArray q = tu.optJSONArray(i); turnsAt[i] = q == null ? 0 : q.optDouble(0); turnsTxt[i] = q == null ? "" : q.optString(1, ""); }
     }
     /** נקודה חדשה: איפה אני על המסלול (מחפשים קדימה, ואם רחוק מכל ההמשך: בכל המסלול) */
+    // הנחיות קוליות ברקע (בקשת נדב 12.12.2026): "שמאלה ל-16" כ-60 מ׳ לפני הפנייה, רק כשהאפליקציה לא על המסך (על המסך: הדף אומר)
+    double[] turnsAt = new double[0]; String[] turnsTxt = new String[0]; int turnNext = 0; boolean navVoice = true;
+    // הכיוון שלי ב-20 השניות האחרונות {t, lat, lon}: מצטרפים למסלול רק בכיוון שלו (בקשת נדב 12.12.2026)
+    final ArrayDeque<double[]> navTrail = new ArrayDeque<>();
+    double myBearing() {
+        double[] p = navTrail.peekLast(); if (p == null) return Double.NaN;
+        for (double[] q : navTrail) if (dist(q[1], q[2], p[1], p[2]) >= 8) return bearing(q[1], q[2], p[1], p[2]);
+        return Double.NaN;
+    }
+    static double bearing(double la1, double lo1, double la2, double lo2) {
+        double k = Math.cos(Math.toRadians(la1));
+        return (Math.toDegrees(Math.atan2((lo2 - lo1) * k, la2 - la1)) + 360) % 360;
+    }
+    static double angDiff(double a, double b) { double d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
     void navPoint(double lat, double lon) {
         if (route == null) return;
         int best = -1; double bd = Double.MAX_VALUE;
@@ -127,10 +145,24 @@ public class LocationService extends Service {
         for (int i = rk; i <= end; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < bd - 3) { bd = d; best = i; } }
         if (bd > 60) for (int i = 0; i < route.length; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < 60 && d < bd) { bd = d; best = i; } }
         long now = System.currentTimeMillis();
+        navTrail.addLast(new double[]{now, lat, lon}); while (navTrail.size() > 1 && now - navTrail.peekFirst()[0] > 20_000) navTrail.pollFirst();
+        // הצטרפות ראשונה: עד 25 מ׳ ובכיוון המסלול (עומד: עד 12 מ׳), כמו ליבה.navUpdate. עד אז זו לא "סטייה"
+        if (!joined && best >= 0) {
+            double hd = myBearing(); int b2 = Math.min(route.length - 1, best + 1), b1 = b2 == best ? Math.max(0, best - 1) : best;
+            double rh = bearing(route[b1][0], route[b1][1], route[b2][0], route[b2][1]);
+            boolean ok = bd <= 25 && (Double.isNaN(hd) ? bd <= 12 : angDiff(hd, rh) <= 70);
+            if (!ok) bd = Math.max(bd, 61);
+        }
         boolean off = bd > 60;
-        if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false, "חזרה"); offSince = 0; offAlerted = false; }
+        if (!off) joined = true;
+        if (off && !joined) { offSince = 0; }
+        else if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false, "חזרה"); offSince = 0; offAlerted = false; }
         else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= 20_000) { offAlerted = true; say("⚠️ סטית מהמסלול", Math.round(bd) + " מ׳ מהמסלול של " + routeName, true, "סטייה"); } }
         double total = cum[cum.length - 1], done = cum[rk];
+        if (joined && !off) {
+            while (turnNext < turnsAt.length && turnsAt[turnNext] < done - 5) turnNext++;   // פניות שכבר עברו
+            if (turnNext < turnsAt.length && turnsAt[turnNext] - done <= 60) { String t = turnsTxt[turnNext++]; if (!MainActivity.visible && voice && navVoice) Speech.say(this, t); }
+        }
         if (!arrived && !off && total - done < 30) { arrived = true; say("🏁 הגעת", routeName, true, "הגעת"); }
         if (now - lastNotif > 10_000) { lastNotif = now; startFg(); }
     }
