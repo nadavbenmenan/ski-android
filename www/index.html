@@ -280,40 +280,35 @@ dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-hei
 #fab{position:fixed;left:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:15;width:54px;height:54px;border-radius:18px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(21,101,192,.4)}
 /* מה מתנגן (בקשת נדב 12.12.2026): כרטיס כמו במסך הנעילה של הטלפון: העטיפה ברקע, שם השיר והאמן, פס התקדמות, ⏮ ⏯ ⏭.
    לחיצה על הכרטיס (לא על כפתור) פותחת את הנגן. רק כשמשהו מתנגן */
-#music-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:59;width:min(94vw,440px);height:126px;box-sizing:border-box;border-radius:24px;overflow:hidden;color:#fff;
-  background:#1f2a36 center/cover no-repeat;box-shadow:0 4px 16px #0004;cursor:pointer;user-select:none;-webkit-user-select:none}
-#music-bar::before{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(0,0,0,.25),rgba(0,0,0,.72) 75%)}
-#music-bar.noart{background:linear-gradient(135deg,#2b3a4d,#151d27)}
-#music-bar>*{position:relative}
-#music-bar .mh{position:absolute;top:12px;right:16px;left:80px;display:flex;align-items:center;gap:7px;font-size:12px;opacity:.85}
-#music-bar .mh i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;background:#1DB954;font-size:11px}
-#music-bar .mh i.other{background:rgba(255,255,255,.25)}
-#music-bar .mt{position:absolute;top:38px;right:16px;left:84px;min-width:0}
+#music-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:59;width:min(96vw,460px);height:62px;box-sizing:border-box;border-radius:16px;overflow:hidden;color:#fff;
+  background:#202326;box-shadow:0 3px 12px #0005;cursor:pointer;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;padding:8px 10px;flex-wrap:wrap;align-content:center}
+/* פס דק בסגנון וויז (בחירת נדב 13.12.2026, אפשרות ב׳). לחיצה: נפתח בגדול לכמה שניות */
+#music-bar .art{width:46px;height:46px;border-radius:7px;flex:none;background:#1DB954 center/cover no-repeat;display:flex;align-items:center;justify-content:center;font-size:20px;color:#000}
+#music-bar .art.has{font-size:0}
+#music-bar .mt{flex:1;min-width:0;text-align:right}#music-bar .mt [dir]{text-align:right}
 #music-bar .mt b,#music-bar .mt small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#music-bar .mt b{font-size:18px;line-height:1.25}#music-bar .mt small{font-size:14px;opacity:.8;margin-top:1px}
-#music-bar .mp{position:absolute;top:22px;left:16px;width:52px;height:52px;border-radius:50%;border:0;background:#fff;color:#111;font-size:22px;padding:0;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px #0005}
-#music-bar .mr{position:absolute;bottom:10px;left:10px;right:10px;display:flex;align-items:center;gap:6px;direction:ltr}
-#music-bar .mc{width:38px;height:32px;border:0;background:none;color:#fff;flex:none;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+#music-bar .mt b{font-size:16px;line-height:1.25}#music-bar .mt small{font-size:13px;opacity:.7;margin-top:1px}
+#music-bar .mr{display:flex;align-items:center;gap:4px;direction:ltr;flex:none}
+#music-bar .mc{width:36px;height:40px;border:0;background:none;color:#fff;flex:none;padding:0;border-radius:10px;display:flex;align-items:center;justify-content:center}
+#music-bar .mp{width:44px;height:44px;border-radius:50%;border:0;padding:0;color:#fff;flex:none;display:flex;align-items:center;justify-content:center;background:conic-gradient(#1DB954 calc(var(--p,0) * 1%),rgba(255,255,255,.22) 0)}
+#music-bar .mp::before{content:"";position:absolute;width:38px;height:38px;border-radius:50%;background:#202326}
+#music-bar .mp{position:relative}#music-bar .mp svg{position:relative}
 #music-bar .mc:active,#music-bar .mp:active{opacity:.7}
-#music-bar .sk{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.3);overflow:hidden}#music-bar .sk i{display:block;height:100%;background:#fff;width:0}
-#music-bar .tm{font-size:11px;opacity:.8;min-width:30px;text-align:center;font-variant-numeric:tabular-nums}
-#music-bar.paused .sk i{opacity:.6}
+#music-bar .pb{position:absolute;bottom:0;right:0;height:3px;background:#1DB954;width:0}
+#music-bar .mx{display:none;width:100%;align-items:center;gap:8px;direction:ltr;padding-top:6px}
+#music-bar .mx .sk{flex:1;height:4px;border-radius:2px;background:rgba(255,255,255,.25);overflow:hidden}#music-bar .mx .sk i{display:block;height:100%;background:#1DB954;width:0}
+#music-bar .tm{font-size:12px;opacity:.75;min-width:32px;text-align:center;font-variant-numeric:tabular-nums}
+#music-bar .mo{display:none;width:100%;border:0;background:none;color:#1DB954;font:700 15px Rubik,sans-serif;text-align:right;padding:0 0 8px;margin-bottom:6px;border-bottom:1px solid rgba(255,255,255,.14)}
+#music-bar.big{height:auto;padding:12px 14px;border-radius:18px}#music-bar.big .mx{display:flex}#music-bar.big .mo{display:block}#music-bar.big .pb{display:none}
+#music-bar.big .art{width:62px;height:62px}#music-bar.big .mt b{font-size:19px}
+#music-bar.paused .pb{opacity:.6}
 html.has-timer #music-bar{top:calc(var(--st) + 46px)}
-html.has-music #hero,html.has-music main.screen{padding-top:calc(var(--st) + 140px)}
-html.has-music.has-timer #hero,html.has-music.has-timer main.screen{padding-top:calc(var(--st) + 180px)}
-html.has-music #map-wrap{top:calc(var(--st) + 138px)}
-html.has-music.has-timer #map-wrap{top:calc(var(--st) + 178px)}
+html.has-music #hero,html.has-music main.screen{padding-top:calc(var(--st) + 74px)}
+html.has-music.has-timer #hero,html.has-music.has-timer main.screen{padding-top:calc(var(--st) + 114px)}
+html.has-music #map-wrap{top:calc(var(--st) + 72px)}
+html.has-music.has-timer #map-wrap{top:calc(var(--st) + 112px)}
 html.chrome-off #music-bar{display:none}html.chrome-off.has-music #map-wrap{top:0}
 /* אין גישה (13.12.2026): הסבר קצר למעלה עם כפתור, כדי שלא יצטרכו לחפש בהגדרות */
-#music-ask{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:59;width:min(94vw,440px);box-sizing:border-box;border-radius:20px;background:linear-gradient(135deg,#1c3a2a,#151d27);color:#fff;padding:11px 14px;box-shadow:0 4px 16px #0004;font-size:14px}
-#music-ask .t{display:flex;gap:8px;align-items:flex-start}#music-ask .t i{font-style:normal;flex:none;width:24px;height:24px;border-radius:50%;background:#1DB954;display:inline-flex;align-items:center;justify-content:center;font-size:13px}
-#music-ask small{display:block;opacity:.75;margin-top:2px;font-size:12px}
-#music-ask .b{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
-#music-ask button{border:0;border-radius:12px;padding:8px 12px;font:600 14px Rubik,sans-serif;background:#1DB954;color:#fff}
-#music-ask button.g{background:rgba(255,255,255,.14)}#music-ask button.x{background:none;opacity:.7;margin-inline-start:auto}
-html.has-music-ask #hero,html.has-music-ask main.screen{padding-top:calc(var(--st) + var(--mask,120px) + 12px)}
-html.has-music-ask #map-wrap{top:calc(var(--st) + var(--mask,120px) + 10px)}
-html.chrome-off #music-ask{display:none}html.chrome-off.has-music-ask #map-wrap{top:0}
 #timer-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px}
 #timer-bar .tm{background:#13233B;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:8px;cursor:pointer}
 #timer-bar .tm.done{background:var(--bad)}
@@ -562,7 +557,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 26;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 27;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1668,22 +1663,25 @@ function speak(text){
 
 /* --- מה מתנגן (בקשת נדב 12.12.2026): ספוטיפיי או כל נגן, בפס קטן למעלה. רק בטלפון, רק כשיש שיר, ואפשר לכבות בהגדרות ---
    אנדרואיד מראה את השיר רק לאפליקציה עם "גישה להתראות" (ההתראות עצמן לא נקראות) */
-let MUSIC = null, MUSIC_ACC = null, MUSIC_ON = 0;   // MUSIC_ON: כמה בדיקות ברצף מתנגן משהו בטלפון (גם בלי גישה; הקראה קצרה לא נחשבת)
+let MUSIC = null, MUSIC_ACC = null;   // בלי גישה: אין כרטיס למעלה (בקשת נדב 13.12.2026). מאשרים בהתחלה או בהגדרות ← טלפון והרשאות
 function musicRender(m){
   MUSIC = m && m.title && pref('music') ? m : null;
   let bar = $('music-bar');
   document.documentElement.classList.toggle('has-music', !!MUSIC);
   if(!MUSIC){ if(bar) bar.remove(); return; }
-  if(!bar || bar.parentNode !== topLayer()){ if(bar) bar.remove(); bar = document.createElement('div'); bar.id = 'music-bar'; bar.setAttribute('role', 'button'); bar.dataset.mu = 'open'; topLayer().appendChild(bar); }
-  const sp = /spotify/i.test(m.pkg || m.app || '');
-  bar.setAttribute('aria-label', 'פתיחת ' + (m.app || 'הנגן'));
-  const h = `<div class="mh"><i class="${sp ? '' : 'other'}">${sp ? '♫' : '🎵'}</i><span>${esc(m.app || 'מוזיקה')}</span></div>`
-    + `<div class="mt"><b>${esc(m.title)}</b>${m.artist ? '<small>' + esc(m.artist) + '</small>' : ''}</div>`
-    + `<button type="button" class="mp" data-mu="${m.playing ? 'pause' : 'play'}" aria-label="${m.playing ? 'עצירה' : 'ניגון'}">${m.playing ? '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24" width="26" height="26" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>'}</button>`
-    + `<div class="mr"><button type="button" class="mc" data-mu="prev" aria-label="השיר הקודם"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM9.5 12L19 5v14z"/></svg></button><span class="tm" data-t="pos"></span><span class="sk"><i></i></span><span class="tm" data-t="dur"></span><button type="button" class="mc" data-mu="next" aria-label="השיר הבא"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM14.5 12L5 19V5z"/></svg></button></div>`;
-  if(bar._h !== h){ bar._h = h; bar.innerHTML = h; }
-  const art = m.art || '';
-  if(bar._art !== art){ bar._art = art; bar.style.backgroundImage = art ? `url("${art}")` : ''; bar.classList.toggle('noart', !art); }
+  if(!bar || bar.parentNode !== topLayer()){ const big = bar?.classList.contains('big'); if(bar) bar.remove(); bar = document.createElement('div'); bar.id = 'music-bar'; bar.setAttribute('role', 'button'); bar.dataset.mu = 'big'; if(big) bar.classList.add('big'); topLayer().appendChild(bar); }
+  const sp = /spotify/i.test(m.pkg || m.app || ''), app = m.app || (sp ? 'Spotify' : 'הנגן');
+  bar.setAttribute('aria-label', 'מה מתנגן: ' + m.title);
+  const h = `<button type="button" class="mo" data-mu="open">${sp ? '♫ ' : '🎵 '}פתיחת ${esc(app)}</button>`
+    + `<div class="art">${sp ? '♫' : '🎵'}</div>`
+    + `<div class="mt"><b dir="auto">${esc(m.title)}</b><small dir="auto">${[m.artist, app].filter(Boolean).map(esc).join(' · ')}</small></div>`
+    + `<div class="mr"><button type="button" class="mc" data-mu="prev" aria-label="השיר הקודם"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h2v14H6zM9.5 12L19 5v14z"/></svg></button>`
+    + `<button type="button" class="mp" data-mu="${m.playing ? 'pause' : 'play'}" aria-label="${m.playing ? 'עצירה' : 'ניגון'}">${m.playing ? '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M6 5h4v14H6zM14 5h4v14h-4z"/></svg>' : '<svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M7 4.5v15L19.5 12z"/></svg>'}</button>`
+    + `<button type="button" class="mc" data-mu="next" aria-label="השיר הבא"><svg viewBox="0 0 24 24" width="22" height="22" fill="currentColor"><path d="M16 5h2v14h-2zM14.5 12L5 19V5z"/></svg></button></div>`
+    + `<div class="mx"><span class="tm" data-t="pos"></span><span class="sk"><i></i></span><span class="tm" data-t="dur"></span></div><i class="pb"></i>`;
+  if(bar._h !== h){ bar._h = h; bar.innerHTML = h; bar._art = null; }
+  const art = m.art || '', a = bar.querySelector('.art');
+  if(bar._art !== art){ bar._art = art; a.style.backgroundImage = art ? `url("${art}")` : ''; a.classList.toggle('has', !!art); }
   bar.classList.toggle('paused', !m.playing);
   musicProgress();
 }
@@ -1692,7 +1690,9 @@ const musicT = ms => { const s = Math.max(0, Math.round(ms / 1000)); return Math
 function musicProgress(){
   const bar = $('music-bar'), m = MUSIC; if(!bar || !m) return;
   const dur = +m.dur || 0, pos = Math.min(dur || Infinity, (+m.pos || 0) + (m.playing && m.at ? (Date.now() - m.at) * (+m.speed || 1) : 0));
-  const i = bar.querySelector('.sk i'); if(i) i.style.width = dur ? (pos / dur * 100).toFixed(1) + '%' : '0';
+  const pc = dur ? (pos / dur * 100).toFixed(1) : 0;
+  bar.style.setProperty('--p', pc);
+  bar.querySelectorAll('.sk i, .pb').forEach(i => i.style.width = pc + '%');
   const a = bar.querySelector('[data-t="pos"]'), b = bar.querySelector('[data-t="dur"]');
   if(a) a.textContent = dur ? musicT(pos) : ''; if(b) b.textContent = dur ? musicT(dur) : '';
 }
@@ -1700,45 +1700,34 @@ setInterval(musicProgress, 1000);
 let MUSIC_ART = {key: '', art: ''};
 async function musicPoll(){
   if(!NATIVE || !NPhone?.nowPlaying || document.hidden) return;
-  if(!pref('music')){ musicAskRender(); return musicRender(null); }
-  try{ const r = await NPhone.nowPlaying({artKey: MUSIC_ART.key}); const acc = !!r?.access; if(acc !== MUSIC_ACC){ MUSIC_ACC = acc; musicAccUi(); } MUSIC_ON = !acc && r?.active ? MUSIC_ON + 1 : 0; musicAskRender();
+  if(!pref('music')) return musicRender(null);
+  try{ const r = await NPhone.nowPlaying({artKey: MUSIC_ART.key}); const acc = !!r?.access; if(acc !== MUSIC_ACC){ MUSIC_ACC = acc; musicAccUi(); }
     if(r && r.art != null && r.key){ MUSIC_ART = {key: r.key, art: r.art}; }   // העטיפה נשלחת רק כשהשיר מתחלף
     if(r && r.key === MUSIC_ART.key) r.art = MUSIC_ART.art;
     musicRender(acc ? r : null); }catch(e){}
 }
 // חלון שנפתח/נסגר: הפס עובר לשכבה העליונה (כמו פס הטיימרים)
-setInterval(() => { const b = $('music-bar'); if(MUSIC && (!b || b.parentNode !== topLayer())) musicRender(MUSIC); const a = $('music-ask'); if(a && a.parentNode !== topLayer()) musicAskRender(); }, 400);
+setInterval(() => { const b = $('music-bar'); if(MUSIC && (!b || b.parentNode !== topLayer())) musicRender(MUSIC); }, 400);
 if(NATIVE){ setInterval(musicPoll, 2500); document.addEventListener('visibilitychange', musicPoll); setTimeout(musicPoll, 1500); }
 document.addEventListener('click', e => {
-  const b = e.target.closest?.('#music-bar [data-mu]') || e.target.closest?.('#music-bar'); if(!b) return;   // לחיצה על הכרטיס עצמו (לא על כפתור): פותחת את הנגן
-  const act = b.dataset.mu; navigator.vibrate?.(20);
+  const b = e.target.closest?.('#music-bar [data-mu]') || e.target.closest?.('#music-bar'); if(!b) return;
+  const bar = $('music-bar'), act = b.dataset.mu; navigator.vibrate?.(20);
+  // לחיצה על הפס עצמו (לא על כפתור): נפתח בגדול לכמה שניות, ושוב לחיצה: נסגר. משם "פתיחת Spotify" נכנס לאפליקציה
+  if(act === 'big'){ clearTimeout(bar._t); bar.classList.toggle('big'); if(bar.classList.contains('big')) bar._t = setTimeout(() => $('music-bar')?.classList.remove('big'), 6000); return; }
   if(MUSIC && (act === 'play' || act === 'pause')){ const now = Date.now(), m = MUSIC, pos = (+m.pos || 0) + (m.playing && m.at ? now - m.at : 0); musicRender(Object.assign({}, m, {playing: act === 'play', pos, at: now})); }
+  if(act === 'open') bar.classList.remove('big');
   NPhone?.mediaCtl?.({act}).catch(() => {}); setTimeout(musicPoll, 500);
 }, true);
-/** אין גישה לראות מה מתנגן (13.12.2026): כרטיס קטן למעלה עם כפתור ישיר לאישור, רק כששיר באמת מתנגן ברקע (בקשת נדב). אחרת: הגדרות ← טלפון והרשאות */
-function musicAskRender(){
-  const show = NATIVE && pref('music') && MUSIC_ACC === false && MUSIC_ON >= 2 && !store(PFX + 'מוזיקה.לא-עכשיו');
-  let el = $('music-ask'); document.documentElement.classList.toggle('has-music-ask', !!show);
-  if(!show){ if(el) el.remove(); return; }
-  if(!el || el.parentNode !== topLayer()){ if(el) el.remove(); el = document.createElement('div'); el.id = 'music-ask'; topLayer().appendChild(el); }
-  const tried = !!store(PFX + 'מוזיקה.ניסה');
-  const h = `<div class="t"><i>♫</i><div><b>להציג כאן את ספוטיפיי?</b><small>${tried ? 'המתג אפור ("נשלט על-ידי הגדרה מוגבלת")? לוחצים עליו פעם אחת, ואז 1 ← ⋮ למעלה ← "התרת הגדרות מוגבלות", ואז 2' : 'צריך לאשר פעם אחת "גישה להתראות" לאפליקציה. ההתראות עצמן לא נקראות'}</small></div></div>`
-    + `<div class="b">${tried ? '<button type="button" class="g" data-muacc="info">1. פרטי האפליקציה</button><button type="button" data-muacc="list">2. גישה להתראות</button>' : '<button type="button" data-muacc="list">אישור גישה</button>'}<button type="button" class="x" data-muask="no">לא עכשיו</button></div>`;
-  if(el._h !== h){ el._h = h; el.innerHTML = h; }
-  document.documentElement.style.setProperty('--mask', el.offsetHeight + 'px');   // התוכן יורד בדיוק בגובה הכרטיס
-}
-document.addEventListener('click', e => { if(e.target.closest?.('[data-muask="no"]')){ store(PFX + 'מוזיקה.לא-עכשיו', '1'); musicAskRender(); toast('אפשר לאשר אחר כך: הגדרות ← 📱 טלפון והרשאות'); } });
 /** בהגדרות (טלפון והרשאות): מה מתנגן, עם מצב האישור ושני כפתורים */
 function musicAccUi(){
-  const el = $('music-acc'); if(!el) return;
-  if(!NATIVE){ el.innerHTML = ''; return; }
+  const els = document.querySelectorAll('.music-acc'); if(!els.length) return;
+  if(!NATIVE){ els.forEach(el => el.innerHTML = ''); return; }
   const ok = MUSIC_ACC === true, off = !pref('music');
-  el.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🎵</span><span class="b"><span class="t">מה מתנגן (ספוטיפיי)</span><span class="s">${off ? 'כבוי (הגדרות ← קול והקראה)' : ok ? '✓ מאושר' : 'צריך "גישה להתראות" (ההתראות עצמן לא נקראות). המתג אפור? לוחצים עליו פעם אחת, ואז 1 ← ⋮ למעלה ← "התרת הגדרות מוגבלות", ואז 2'}</span></span></div>`
-    + (ok || off ? '' : `<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" data-muacc="info">1. פרטי האפליקציה</button><button type="button" class="btn navy" data-muacc="list">2. גישה להתראות ← ${esc(APP_NAME)}</button></div>`);
+  els.forEach(el => el.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🎵</span><span class="b"><span class="t">מה מתנגן (ספוטיפיי)</span><span class="s">${off ? 'כבוי (הגדרות ← קול והקראה)' : ok ? '✓ מאושר' : 'צריך "גישה להתראות" (ההתראות עצמן לא נקראות). המתג אפור? לוחצים עליו פעם אחת, ואז 1 ← "אפשר הגדרות מוגבלות" (בתחתית, או ב-⋮ למעלה), ואז 2'}</span></span></div>`
+    + (ok || off ? '' : `<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" data-muacc="info">1. פרטי האפליקציה</button><button type="button" class="btn navy" data-muacc="list">2. גישה להתראות ← ${esc(APP_NAME)}</button></div>`));
 }
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-muacc]'); if(!b) return;
-  store(PFX + 'מוזיקה.ניסה', '1'); setTimeout(musicAskRender, 300);   // חוזרים מההגדרות בלי גישה: מראים גם את הדרך ל"התרת הגדרות מוגבלות"
   (b.dataset.muacc === 'info' ? NPhone?.appInfoOpen?.() : NPhone?.mediaAccessOpen?.())?.catch?.(() => {});
 });
 
@@ -3965,23 +3954,24 @@ ${pref('offline') ? '' : '🔋 מה עוד חוסך: "חיסכון בסוללה"
   if($('pf-updchk')) $('pf-updchk').onclick = () => updAvail() ? doUpdate() : checkUpdate(true);
   $('pf-upd').onclick = () => { if(NATIVE) NPhone.openUrl({url: APK_URL}).catch(() => { location.href = APK_URL; }); else window.open(APK_URL, '_blank'); };
 }
-async function renderPfPhone(){
-  const box = $('pf-phone'); if(!NATIVE) return;
-  let loc = '?', al = null;
+async function renderPfPhone(box = $('pf-phone'), setup = false){
+  if(!NATIVE || !box) return;
+  let loc = '?', al = null, nt = '?';
+  try{ nt = (await NLN.checkPermissions())?.display || '?'; }catch(e){}
   try{ const p = await window.Capacitor.Plugins.Phone.checkPermissions?.(); loc = p?.location || '?'; }catch(e){}
   try{ al = await NAlarm.status(); }catch(e){}
   box.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">📍</span><span class="b"><span class="t">מיקום</span><span class="s">${loc === 'granted' ? '✓ מאושר' : 'צריך אישור כדי להקליט ולנווט'}</span></span><button class="btn" type="button" data-ph="loc">אישור</button></div>
-    <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔔</span><span class="b"><span class="t">התראות</span><span class="s">תזכורות לו״ז, זמן לחזור, מפגש</span></span><button class="btn" type="button" data-ph="notif">אישור</button></div>
+    <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔔</span><span class="b"><span class="t">התראות</span><span class="s">${nt === 'granted' ? '✓ מאושר · ' : ''}תזכורות לו״ז, זמן לחזור, מפגש</span></span><button class="btn" type="button" data-ph="notif">אישור</button></div>
     <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔋</span><span class="b"><span class="t">הקלטה ברקע</span><span class="s">כדי שאנדרואיד לא יעצור את ההקלטה: הגדרות האפליקציה ← סוללה ← "ללא הגבלה"${al && al.exact === false ? '\n⚠️ שעון מעורר מדויק לא מאושר' : ''}</span></span><button class="btn" type="button" data-ph="settings">פתיחה</button></div>
-    <div id="music-acc"></div>
-    <div class="btns"><button class="btn" type="button" data-ph="test">🔔 התראת בדיקה</button><button class="btn" type="button" data-ph="say">🗣️ בדיקת הקראה</button></div>`;
+    <div class="music-acc"></div>
+    ${setup ? '' : `<div class="btns"><button class="btn" type="button" data-ph="test">🔔 התראת בדיקה</button><button class="btn" type="button" data-ph="say">🗣️ בדיקת הקראה</button></div>`}`;
   musicAccUi();
 }
-$('pf-phone').onclick = async e => {
+const phClick = async e => {
   const b = e.target.closest('[data-ph]'); if(!b) return;
   const k = b.dataset.ph;
-  if(k === 'loc'){ try{ const r = await NPhone.locPerm(); toast(r?.granted ? '✓ מאושר' : 'לא אושר', {err: !r?.granted}); }catch(e){} renderPfPhone(); }
-  if(k === 'notif') try{ await NLN.requestPermissions(); toast('✓'); }catch(e){}
+  if(k === 'loc'){ try{ const r = await NPhone.locPerm(); toast(r?.granted ? '✓ מאושר' : 'לא אושר', {err: !r?.granted}); }catch(e){} permRefresh(); }
+  if(k === 'notif'){ try{ await NLN.requestPermissions(); }catch(e){} permRefresh(); }
   if(k === 'settings') NAlarm.openSettings().catch(() => {});
   if(k === 'test') notifyNow('⛷️ בדיקה', 'ככה נראית התראה', 'ski');
   if(k === 'say'){ if(!pref('voice')) toast('הקול כבוי (הגדרות ← סקי)'); speak('בדיקה'); }
@@ -4049,6 +4039,24 @@ $('scr-prefs').addEventListener('click', e => {
   setPref(p.k, typeof p.def === 'number' ? +x.dataset.v : x.dataset.v);
 });
 
+$('pf-phone').onclick = phClick;
+/* ---------- הרשאות בהתחלה (בקשת נדב 13.12.2026): פעם אחת אחרי ההתקנה, הכול במקום אחד, כולל "מה מתנגן". אחר כך: הגדרות ← טלפון והרשאות ---------- */
+function permRefresh(){ if(pfPage === 'phone') renderPfPhone(); if($('dlg-perms')?.open) renderPfPhone($('perm-rows'), true); }
+async function permsSetup(){
+  if(!NATIVE || store(PFX + 'הרשאות.הוצג')) return;
+  store(PFX + 'הרשאות.הוצג', nowIso());
+  let d = $('dlg-perms');
+  if(!d){ d = document.createElement('dialog'); d.id = 'dlg-perms'; d.setAttribute('aria-label', 'הרשאות'); document.body.appendChild(d); }
+  d.innerHTML = `<div class="dlg"><h2 style="padding:0 0 4px">🔐 הרשאות</h2><div class="note" style="margin:0 0 6px">פעם אחת, כדי שהכול יעבוד. אפשר לשנות אחר כך: הגדרות ← 📱 טלפון והרשאות</div>
+    <div id="perm-rows"></div><div class="btns"><button type="button" class="btn primary" id="perm-done">סיום</button></div></div>`;
+  d.onclick = phClick; $('perm-done').onclick = () => d.close();
+  d.showModal(); await renderPfPhone($('perm-rows'), true);
+  try{ await NLN.requestPermissions(); }catch(e){}   // חלונות האישור של אנדרואיד, אחד אחרי השני
+  try{ await NPhone.locPerm(); }catch(e){}
+  permRefresh();
+}
+document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(permRefresh, 600); });   // חוזרים מהגדרות הטלפון: המצב מתעדכן
+
 /* ---------- התקנה חדשה: שם, או שחזור מגיבוי ---------- */
 function onboard(){
   $('o-body').innerHTML = `<div style="text-align:center;padding-top:30px"><img src="icon-192.png" width="96" height="96" alt="" style="border-radius:22px">
@@ -4059,7 +4067,7 @@ function onboard(){
     <div class="btns"><button class="btn" type="button" id="o-restore">📥 שחזור מגיבוי</button><button class="btn primary" type="button" id="o-go">יאללה ›</button></div>`;
   $('o-restore').onclick = restoreBackup;
   $('o-photo').onclick = async () => { if(await pickPhoto()){ $('o-av').textContent = ''; $('o-av').style.backgroundImage = `url('${myPhoto()}')`; } store(PFX + 'נשאל-תמונה', '1'); };
-  $('o-go').onclick = () => { const n = $('o-name').value.trim(); if(n) saveConfig({userName: n}); store(PFX + 'הוכנס', nowIso()); store(PFX + 'משתמש-חדש', null); saveConfig({}); $('dlg-onboard').close(); };
+  $('o-go').onclick = () => { const n = $('o-name').value.trim(); if(n) saveConfig({userName: n}); store(PFX + 'הוכנס', nowIso()); store(PFX + 'משתמש-חדש', null); saveConfig({}); $('dlg-onboard').close(); permsSetup(); };
   $('dlg-onboard').addEventListener('cancel', e => e.preventDefault());
   $('dlg-onboard').showModal();
 }
@@ -4069,7 +4077,7 @@ applyTheme();
 if(!store(PFX + 'תצורה')) store(PFX + 'תצורה', JSON.stringify(D.config));
 show(SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : D.config.startScreen || 'sched');
 document.documentElement.classList.remove('booting');
-if(NEW_USER) onboard();
+if(NEW_USER) onboard(); else setTimeout(permsSetup, 1500);   // מי שכבר מותקן: פעם אחת אחרי העדכון
 nativeInit();
 recAuto().then(navRestore);   // ניווט שהיה פעיל כשהאפליקציה נסגרה (8.12.2026)
 setTimeout(() => wxLoad(), 1200);
