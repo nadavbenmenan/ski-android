@@ -280,6 +280,12 @@ dialog.full{position:fixed;inset:0;width:auto;height:auto;max-width:none;max-hei
 #fab{position:fixed;left:16px;bottom:calc(var(--nav-h) + 16px + env(safe-area-inset-bottom));z-index:15;width:54px;height:54px;border-radius:18px;border:0;background:var(--accent);color:#fff;font-size:28px;box-shadow:0 6px 18px rgba(21,101,192,.4)}
 /* מה מתנגן (בקשת נדב 12.12.2026): כרטיס כמו במסך הנעילה של הטלפון: העטיפה ברקע, שם השיר והאמן, פס התקדמות, ⏮ ⏯ ⏭.
    לחיצה על הכרטיס (לא על כפתור) פותחת את הנגן. רק כשמשהו מתנגן */
+.rs-list{display:flex;flex-direction:column;gap:8px}
+.rs-card{display:flex;align-items:center;gap:12px;width:100%;text-align:right;border:2px solid var(--line,#dde3ea);border-radius:16px;background:var(--card,#fff);padding:10px 12px;font:inherit;color:inherit}
+.rs-card.on{border-color:#1565c0;background:rgba(21,101,192,.06)}
+.rs-f{font-size:30px;flex:none}.rs-b{flex:1;min-width:0}.rs-b b{display:block;font-size:17px}.rs-b small{display:block;opacity:.75;font-size:12.5px;margin-top:2px}
+.rs-chip{border:0;border-radius:12px;background:rgba(255,255,255,.2);color:inherit;font:inherit;font-weight:700;padding:2px 9px;margin-inline-end:4px}
+.rs-on{flex:none;font-weight:700;color:#1565c0;font-size:14px}
 #music-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:59;width:min(96vw,460px);height:62px;box-sizing:border-box;border-radius:16px;overflow:hidden;color:#fff;
   background:#202326;box-shadow:0 3px 12px #0005;cursor:pointer;user-select:none;-webkit-user-select:none;display:flex;align-items:center;gap:10px;padding:8px 10px;flex-wrap:wrap;align-content:center}
 /* פס דק בסגנון וויז (בחירת נדב 13.12.2026, אפשרות ב׳). לחיצה: נפתח בגדול לכמה שניות */
@@ -492,6 +498,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="pf-pg card pf-tg" data-pg="ski" id="pf-ski"></div>
   <div class="pf-pg card pf-tg" data-pg="power" id="pf-power"></div>
   <div class="pf-pg" data-pg="group"><div id="pf-share"></div><div class="card pf-tg" id="pf-gshare"></div></div>
+  <div class="pf-pg card" data-pg="resort" id="pf-resort"></div>
   <div class="pf-pg card" data-pg="phone" id="pf-phone"></div>
   <div class="pf-pg card" data-pg="data" id="pf-data"></div>
   <div class="pf-pg card" data-pg="about" id="pf-about"></div>
@@ -557,10 +564,10 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 27;</script>
+<script src="resorts/resorts.js"></script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 28;</script>
 <script src="core.js"></script>
-<script src="map.js"></script>
-<script src="terrain.js"></script>
+<script>/* האתר הפעיל: המפה והשטח שלו */ document.write('<script src="' + SKI_RESORT.map + '"><\/script><script src="' + SKI_RESORT.terrain + '"><\/script>');</script>
 <script>
 'use strict';
 /* =====================================================================
@@ -577,6 +584,10 @@ const APK_URL = 'https://nadavbenmenan.github.io/ski/ski.apk?v=1.0';
 const NPhone = NATIVE ? window.Capacitor.Plugins.Phone : null;
 const NAlarm = NATIVE ? window.Capacitor.Plugins.Alarm : null, NLN = NATIVE ? window.Capacitor.Plugins.LocalNotifications : null;
 const MAP = window.SKI_MAP, TERRAIN = window.SKI_TERRAIN;
+// אתר בלי מלון ידוע (לה סיבל: עד שנאמת מול המלון): בלי סמן מלון, "בית" במרכז האתר
+const TRIPN = SKI_RESORT.trip ? 'Dolomites' : SKI_RESORT.local;   // שם קצר לכותרת ולקבצי GPX
+if(SKI_RESORT.diff === 'it') document.getElementById('map-legend')?.firstElementChild?.remove();   // באיטליה אין ירוק
+if(!MAP.hotel){ const b = MAP.bbox, c = SKI_RESORT.center || [(b[0] + b[2]) / 2, (b[1] + b[3]) / 2]; MAP.hotel = {n: '', lat: c[0], lon: c[1], none: 1}; }
 const G = ל.buildGraph(MAP);
 
 /* ---------- עזר ---------- */
@@ -606,13 +617,14 @@ const bdi = s => `<bdi>${esc(s)}</bdi>`;
 const clockAt = (ms, tz) => { const p = ל.localParts(ms, tz || ל.TZ_IT); return p.time || (P2(p.h) + ':' + P2(p.m)); };
 
 /* ---------- עצמאי: עותק של כל הנתונים בקובץ בטלפון (נכנס לגיבוי של גוגל) ---------- */
-const PFX = 'סקי.';
-let mirrorReady = !LOCAL || !!localStorage.getItem(PFX + 'תצורה'), mirrorT = null;
-try{ if(LOCAL && !localStorage.getItem(PFX + 'תצורה') && !localStorage.getItem(PFX + 'הוכנס')) localStorage.setItem(PFX + 'משתמש-חדש', '1'); }catch(e){}
-let NEW_USER = (() => { try{ return !!localStorage.getItem(PFX + 'משתמש-חדש'); }catch(e){ return false; } })();
+// אתר סקי (12.12.2026): לכל אתר נתונים משלו (PFX). הגדרות, שם, תמונה וחימום משותפים (PFX0). סלה רונדה = 'סקי.' כמו קודם
+const PFX0 = 'סקי.', PFX = SKI_RESORT.pfx, RID = SKI_RESORT.id;
+let mirrorReady = !LOCAL || !!localStorage.getItem(PFX0 + 'תצורה'), mirrorT = null;
+try{ if(LOCAL && !localStorage.getItem(PFX0 + 'תצורה') && !localStorage.getItem(PFX0 + 'הוכנס')) localStorage.setItem(PFX0 + 'משתמש-חדש', '1'); }catch(e){}
+let NEW_USER = (() => { try{ return !!localStorage.getItem(PFX0 + 'משתמש-חדש'); }catch(e){ return false; } })();
 function mirrorData(){
   const o = {};
-  for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith(PFX) || k.startsWith('ski.')) o[k] = localStorage.getItem(k); }
+  for(let i = 0; i < localStorage.length; i++){ const k = localStorage.key(i); if(k.startsWith('סקי') || k.startsWith('ski.')) o[k] = localStorage.getItem(k); }
   return o;
 }
 const mirrorText = () => JSON.stringify({app: APP_ID, v: 1, at: new Date().toISOString(), data: mirrorData()});
@@ -624,7 +636,7 @@ if(LOCAL){
   Storage.prototype.removeItem = function(k){ ri.call(this, k); if(this === localStorage) mirrorSoon(); };
   if(!mirrorReady) NPhone.read({name: 'mirror'}).then(r => {
     const m = r && r.text ? JSON.parse(r.text) : null;
-    if(m && m.data && m.data[PFX + 'תצורה']){ localStorage.clear(); for(const [k, v] of Object.entries(m.data)) localStorage.setItem(k, v); location.reload(); }
+    if(m && m.data && m.data[PFX0 + 'תצורה']){ localStorage.clear(); for(const [k, v] of Object.entries(m.data)) localStorage.setItem(k, v); location.reload(); }
     else mirrorReady = true;
   }).catch(() => { mirrorReady = true; });
 }
@@ -738,9 +750,9 @@ const mergeItems = (a, b) => ({v: 1, items: ל.mergeById(a?.items, b?.items)});
 const FILES = {
   sched: {cache: PFX + 'לוז', merge: mergeItems},
   plans: {cache: PFX + 'תוכניות', merge: mergeItems},
-  warm: {cache: PFX + 'חימום', merge: mergeItems},
+  warm: {cache: PFX0 + 'חימום', merge: mergeItems},
   docs: {cache: PFX + 'קבצים', merge: mergeItems},
-  timers: {cache: PFX + 'טיימרים', merge: (a, b) => ({v: 1, timers: ל.mergeById(a?.timers, b?.timers)})},
+  timers: {cache: PFX0 + 'טיימרים', merge: (a, b) => ({v: 1, timers: ל.mergeById(a?.timers, b?.timers)})},
 };
 const D = {
   file: {
@@ -750,7 +762,7 @@ const D = {
     docs: FILES.docs.merge(storeJson(FILES.docs.cache, null) || {items: []}, null),
     timers: FILES.timers.merge(storeJson(FILES.timers.cache, null) || {timers: []}, null),
   },
-  config: storeJson(PFX + 'תצורה', null) || {},
+  config: storeJson(PFX0 + 'תצורה', null) || {},
   get sched(){ return this.file.sched.items; },
   get plans(){ return this.file.plans.items; },
   get docs(){ return this.file.docs.items; },
@@ -773,7 +785,7 @@ const savePlans = recs => saveItems('plans', recs);
 const saveDocs = recs => saveItems('docs', recs);
 function saveConfig(c){
   D.config = Object.assign({}, D.config, c, {updatedAt: nowIso()});
-  store(PFX + 'תצורה', JSON.stringify(D.config)); applyTheme(); changed();
+  store(PFX0 + 'תצורה', JSON.stringify(D.config)); applyTheme(); changed();
 }
 function changed(){ renderAll(); afterChangeNative(); }
 
@@ -1040,14 +1052,14 @@ function setMyName(n){
   toast(n ? `✓ השם עכשיו: ${n}` : '✓ נשמר');
 }
 /* --- תמונת פנים: מוקטנת ל-128 פיקסלים (כמה קילובייטים). נשמרת בטלפון, ועולה לקבוצה ב-profile. מוצגת במפה ובכל מקום של חבר --- */
-const PHOTO_KEY = PFX + 'תמונה';
+const PHOTO_KEY = PFX0 + 'תמונה';
 const myPhoto = () => store(PHOTO_KEY) || '';
 function photoOf(uid){
   if(uid === 'me' || (uid && uid === CL.user?.uid)) return myPhoto();
   if(!uid) return '';   // בלי מזהה: לא התמונה שלי (באג: חבר בלי uid קיבל את הפנים שלי)
   return (clActive() ? grp('profile') : []).find(r => r.id === uid)?.photo || '';
 }
-const PHOTO_SRC = PFX + 'תמונה-מקור';   // המקור (עד 720 פיקסלים) נשאר רק בטלפון, בשביל "גזירה מחדש"
+const PHOTO_SRC = PFX0 + 'תמונה-מקור';   // המקור (עד 720 פיקסלים) נשאר רק בטלפון, בשביל "גזירה מחדש"
 const loadImg = src => new Promise((ok, bad) => { const i = new Image(); i.onload = () => ok(i); i.onerror = bad; i.src = src; });
 function pickPhoto(){
   return new Promise(res => {
@@ -1143,8 +1155,8 @@ function profileSync(){
 }
 /** מי שבקבוצה ובלי תמונה: שואלים פעם אחת */
 async function askPhotoOnce(){
-  if(myPhoto() || store(PFX + 'נשאל-תמונה') || !clActive()) return;
-  store(PFX + 'נשאל-תמונה', '1');
+  if(myPhoto() || store(PFX0 + 'נשאל-תמונה') || !clActive()) return;
+  store(PFX0 + 'נשאל-תמונה', '1');
   if(await sure('להוסיף תמונת פנים? החברים בקבוצה יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) pickPhoto();
 }
 async function editMyName(){
@@ -1161,7 +1173,7 @@ const clNet = () => { if(ל.netAllowed(D.config, 'group')) return true; toast('�
 async function clCreate(){
   if(!clNet()) return;
   let typed = false;
-  const r = await ask('✨ קבוצה חדשה', [{label: 'שם', value: 'Dolomites 2027', req: true}, {label: 'שם ייחודי (להצטרפות)', ph: 'למשל: סקי של נדב 2027', req: true}], {ok: 'יצירה',
+  const r = await ask('✨ קבוצה חדשה', [{label: 'שם', value: ל.TRIP.name, req: true}, {label: 'שם ייחודי (להצטרפות)', ph: 'למשל: סקי של נדב 2027', req: true}], {ok: 'יצירה',
     init: d => { const a = d.querySelector('#ask-0'), b = d.querySelector('#ask-1');
       a.oninput = () => { if(!typed) b.value = a.value; }; b.oninput = () => { typed = true; }; }});
   if(!r) return;
@@ -1169,13 +1181,13 @@ async function clCreate(){
   if(key.replace(/[\s-]/g, '').length < 2) return toast('שם ייחודי קצר מדי', {err: true});
   const me = await clAskName(); if(!me) return;
   if(!myPhoto() && await sure('להוסיף תמונת פנים? החברים יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) await pickPhoto();
-  store(PFX + 'נשאל-תמונה', '1');
+  store(PFX0 + 'נשאל-תמונה', '1');
   try{
     const f = await clLoad(), u = await clUser();
     if((await f.fs.getDoc(clNameRef(key))).exists()) return toast(`"${code}" תפוס. צריך שם ייחודי אחר`, {err: true});
     const gid = clRandomId(20), secret = clRandomId(32), b = f.fs.writeBatch(f.db);
-    b.set(clRef(gid), {name, key, owner: u.uid, members: {[u.uid]: true}, names: {[u.uid]: me}, createdAt: nowIso()});
-    b.set(clNameRef(key), {gid, owner: u.uid, name: code});
+    b.set(clRef(gid), {name, key, owner: u.uid, members: {[u.uid]: true}, names: {[u.uid]: me}, createdAt: nowIso(), resort: RID});   // קבוצה שייכת לאתר אחד
+    b.set(clNameRef(key), {gid, owner: u.uid, name: code, resort: RID});
     b.set(clRef(gid, 'keys', secret), {uid: u.uid});
     try{ await b.commit(); }catch(e){ return toast(/permission/.test(e?.code || '') ? `"${code}" תפוס. צריך שם ייחודי אחר` : clErrText(e), {err: true}); }
     // הלו"ז והתוכניות שלי עולים לקבוצה החדשה
@@ -1192,11 +1204,12 @@ async function clJoin(){
   const key = clNameKey(r[0]); if(!key) return;
   const me = await clAskName(); if(!me) return;
   if(!myPhoto() && await sure('להוסיף תמונת פנים? החברים יראו אותך איתה במפה', '📷 בחירת תמונה', {no: 'אחר כך'})) await pickPhoto();
-  store(PFX + 'נשאל-תמונה', '1');
+  store(PFX0 + 'נשאל-תמונה', '1');
   try{
     const f = await clLoad(), u = await clUser(), n = await f.fs.getDoc(clNameRef(key));
     if(!n.exists()) return toast(`"${clClean(r[0])}" לא נמצאה`, {err: true});
-    const {gid, name} = n.data(), s = clState();
+    const {gid, name} = n.data(), s = clState(), gr = n.data().resort || 'sella';
+    if(gr !== RID){ const R = SKI_RESORTS.find(x => x.id === gr); return toast(`"${name}" היא קבוצה של ${R ? R.flag + ' ' + R.he : 'אתר אחר'}. קבוצות רק באותו אתר: אפשר לעבור אתר בהגדרות ← ⛷️ אתר סקי`, {err: true, ms: 7000}); }
     if(s.lists.some(l => l.gid === gid)) return toast('כבר בקבוצה');
     if(s.pend.some(p => p.gid === gid)) return toast('כבר נשלחה בקשה');
     await f.fs.setDoc(clRef(gid, 'requests', u.uid), {name: me, status: 'pending', at: nowIso()});
@@ -1396,7 +1409,7 @@ function show(s){
 }
 function renderHero(){
   const now = Date.now(), d = today(), i = tripIdx(d);
-  $('hero-h').textContent = i >= 0 ? 'Dolomites · ' + dayLetter(d) : 'Dolomites 2027';
+  $('hero-h').textContent = i >= 0 ? TRIPN + ' · ' + dayLetter(d) : ל.TRIP.name;
   $('hero-sub').textContent = dayLong(d) + ' • ' + clockAt(now);
 }
 function renderAll(){
@@ -1473,11 +1486,11 @@ async function backupNow(manual){
   if(!LOCAL) return;
   try{
     const r = await NPhone.backup({text: mirrorText(), file: `גיבוי-${today()}.json`});
-    store(PFX + 'גיבוי', nowIso());
+    store(PFX0 + 'גיבוי', nowIso());
     if(manual === 'ui') toast('✓ גובה ' + (r.where || ''));
   }catch(e){ if(manual) toast('הגיבוי נכשל: ' + (e.message || e), {err: true}); }
 }
-function backupDaily(){ const b = store(PFX + 'גיבוי'); if(LOCAL && (!b || b.slice(0, 10) !== new Date().toISOString().slice(0, 10))) backupNow(); }
+function backupDaily(){ const b = store(PFX0 + 'גיבוי'); if(LOCAL && (!b || b.slice(0, 10) !== new Date().toISOString().slice(0, 10))) backupNow(); }
 async function shareBackup(){ await backupNow(); try{ await NPhone.shareBackup({file: `גיבוי-טיול-סקי-${today()}.json`}); }catch(e){ toast(e.message || String(e), {err: true}); } }
 function restoreBackup(){
   const inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'application/json,.json';
@@ -1486,9 +1499,9 @@ function restoreBackup(){
       const m = JSON.parse(await inp.files[0].text());
       if(!m || m.app !== APP_ID || !m.data) return toast('זה לא קובץ גיבוי של סקי', {err: true});
       if(!await sure(`לשחזר את הגיבוי מ-${String(m.at || '').slice(0, 10)}?`, 'שחזור', {note: 'מה שבטלפון עכשיו יוחלף במה שבגיבוי', danger: true})) return;
-      const keep = store(PFX + 'גיבוי');
+      const keep = store(PFX0 + 'גיבוי');
       localStorage.clear(); for(const [k, v] of Object.entries(m.data)) localStorage.setItem(k, v);
-      if(keep) store(PFX + 'גיבוי', keep);
+      if(keep) store(PFX0 + 'גיבוי', keep);
       await mirrorNow(); location.reload();
     }catch(e){ toast('הקובץ לא נקרא', {err: true}); }
   };
@@ -1580,7 +1593,7 @@ document.addEventListener('click', e => {
   const item = e.target.closest?.('#timer-bar .tm'); if(!item) return;
   openTimer(item.dataset.open);
 }, true);
-const announced = new Set(storeJson(PFX + 'טיימרים.הוכרזו', []));
+const announced = new Set(storeJson(PFX0 + 'טיימרים.הוכרזו', []));
 function renderTimers(){
   let bar = $('timer-bar');
   const list = timerList();
@@ -1596,7 +1609,7 @@ setInterval(() => {
   if(!list.length && !$('timer-bar') && !$('dlg-timer').open) return;
   const now = Date.now();
   for(const t of list.filter(x => x.at <= now && !x.stopped && !announced.has(x.id))){
-    announced.add(t.id); store(PFX + 'טיימרים.הוכרזו', JSON.stringify([...announced].slice(-50)));
+    announced.add(t.id); store(PFX0 + 'טיימרים.הוכרזו', JSON.stringify([...announced].slice(-50)));
     startAlarm(t);
   }
   renderTimers(); if($('dlg-timer').open) renderTimerDlg();
@@ -1610,11 +1623,11 @@ async function nativeScheduleNow(){
   if(!NATIVE) return;
   const now = Date.now(), timers = D.file.timers.timers || [];
   const want = timers.filter(t => !t.deleted && !t.stopped && t.at > now - 6e4);
-  const had = storeJson(PFX + 'שעונים', []);
+  const had = storeJson(PFX0 + 'שעונים', []);
   for(const id of had) if(!want.some(t => t.id === id)) await NAlarm.cancel({id}).catch(() => {});
   for(const t of want) if(t.at > now) await NAlarm.schedule({id: t.id, at: t.at, title: t.title, body: t.body || 'הזמן עבר'})
     .catch(e => toast('השעון המעורר לא נקבע: ' + (e.message || e), {err: true, ms: 8000}));
-  store(PFX + 'שעונים', JSON.stringify(want.map(t => t.id)));
+  store(PFX0 + 'שעונים', JSON.stringify(want.map(t => t.id)));
   // תזכורות ללו"ז (ליבה.actReminders). בלי סכומים, רק שם הפעילות והשעה
   const list = ל.actReminders(D.sched, now).slice(0, 200).map(n => ({id: intId(n.id), title: n.title, body: n.body, at: n.at, channelId: 'sched', extra: {u: '#sched'}}));
   const sig = JSON.stringify(list);
@@ -1748,9 +1761,9 @@ function renderSched(){
   $('sc-days').innerHTML = ל.TRIP.days.map(d => `<button type="button" data-day="${d}" class="${d === scDay ? 'on' : ''}">${d === ns.day && ns.phase === 'during' ? '● ' : ''}${esc(dayLetter(d))} · ${esc(dayShort(d))}</button>`).join('');
   // עכשיו
   const n = $('sc-now');
-  if(ns.phase === 'empty') n.innerHTML = `<span class="pill">הלו״ז ריק</span><div class="t">אין פעילויות</div><div class="s">+ מוסיף פעילות</div>`;
+  if(ns.phase === 'empty') n.innerHTML = `<span class="pill">הלו״ז ריק</span><div class="t">אין פעילויות</div><div class="s"><button type="button" data-resort-go class="rs-chip">${SKI_RESORT.flag} ${esc(SKI_RESORT.he)} ⇄</button> + מוסיף פעילות</div>`;
   else if(ns.phase === 'before') n.innerHTML = `<span class="pill plain" style="background:rgba(255,255,255,.18);color:#fff">לפני הטיול</span><div class="t">✈️ עוד ${esc(ל.durText(ns.toTrip))}</div>
-    <div class="s">${esc(ל.TRIP.name)} · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))}</div><div class="bar"><i style="width:0%"></i></div>`;
+    <div class="s"><button type="button" data-resort-go class="rs-chip">${SKI_RESORT.flag} ${esc(SKI_RESORT.he)} ⇄</button> ${esc(ל.TRIP.name)} · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))}</div><div class="bar"><i style="width:0%"></i></div>`;
   else if(ns.phase === 'after') n.innerHTML = `<span class="pill plain" style="background:rgba(255,255,255,.18);color:#fff">הטיול הסתיים</span><div class="t">🏁 היה מעולה!</div><div class="s">הסיכום בביצועים ← היסטוריה</div>`;
   else{
     const c = ns.cur, pct = Math.round(ns.dayProgress * 100);
@@ -2256,7 +2269,7 @@ function drawMap(v, o){
       c.font = '12px system-ui'; c.fillStyle = '#000'; c.fillText(POI_IC[p.k], q[0], q[1] + 1);
     } }
   // מלון
-  { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)), r = 15;
+  if(!MAP.hotel.none){ const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)), r = 15;
     c.beginPath(); c.roundRect(q[0] - r, q[1] - r, r * 2, r * 2, 8); c.fillStyle = '#fff'; c.fill(); c.lineWidth = 3; c.strokeStyle = '#00897B'; c.stroke();
     c.font = '18px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('🏨', q[0], q[1] + 1);
     if(v.z >= 12.5) label(c, q[0], q[1] - r - 12, 'המלון · Waldrast', '#00897B'); }
@@ -2325,7 +2338,7 @@ const POI_Z = 14, POI_IC = {food: '🍽️', wc: '🚻', water: '💧'}, POI_HE 
 function hitTest(v, x, y, o){
   for(const f of o.friends || []){ const q = toScr(v, PJ(f.lat, f.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'friend', f}; }
   if(o.meet){ const q = toScr(v, PJ(o.meet.lat, o.meet.lon)); if(Math.hypot(q[0] - x, q[1] - y + 28) < 20) return {kind: 'meet'}; }
-  { const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'hotel'}; }
+  if(!MAP.hotel.none){ const q = toScr(v, PJ(MAP.hotel.lat, MAP.hotel.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 22) return {kind: 'hotel'}; }
   if(o.me){ const q = toScr(v, PJ(o.me.lat, o.me.lon)); if(Math.hypot(q[0] - x, q[1] - y) < 16) return {kind: 'me'}; }
   if(o.pois && v.z >= POI_Z){ const ks = ל.poiKinds(D.config); let b = null;
     MAP.pois.forEach((p, i) => { if(!ks.has(p.k)) return; const q = toScr(v, PJ(p.lat, p.lon)), d = Math.hypot(q[0] - x, q[1] - y); if(d < 14 && (!b || d < b.d)) b = {i, d}; });
@@ -2721,7 +2734,7 @@ function navTick(){
   NAV.st = r.st; NAV.view = r.view;
   if(NAV.paused) r.events = [];   // מושהה: בלי התראות
   for(const ev of r.events){
-    if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטייה'); notifyNow('⚠️ סטייה מהמסלול', `${Math.round(ev.d)} מ׳ מהמסלול של ${NAV.name}`, 'ski'); }
+    if(ev.type === 'off' && pref('offRoute')){ navigator.vibrate?.([300, 150, 300]); speak('סטייה'); }   // בלי התראה: ההקראה מספיקה (בקשת נדב 13.12.2026)
     if(ev.type === 'back') speak('חזרה');
     if(ev.type === 'joined' && !NAV.dragged && !NAV.paused){ navigator.vibrate?.(120); FOLLOW = true; setTimeout(followApply, 0); }
     if(ev.type === 'arrived'){ speak('הגעת'); toast('🏁 הגעת: ' + NAV.name, {ms: 5000}); }
@@ -3041,7 +3054,7 @@ function dayCutSet(d, cut){ const all = storeJson(DAYCUT_KEY, {}); if(cut) all[d
 async function analyze(d){
   const cut = dayCut(d);
   if(cut?.del){ if(SUM[d]){ delete SUM[d]; store(SUM_KEY, JSON.stringify(SUM)); } if(pref('shareStats') && clActive() && CL.user) grpPut('stats', {id: CL.user.uid + '@' + d, uid: CL.user.uid, day: d, deleted: true}); return ANA[d] = {n: -1, a: {points: [], segs: [], stats: {total: 0}}, C: []}; }
-  const pts = ל.dayTrim(await dayPoints(d), cut);
+  const pts = ל.dayTrim(ל.ptsInBox(await dayPoints(d), MAP.bbox), cut);   // רק מה שבאתר הנבחר
   if(ANA[d] && ANA[d].n === pts.length && !ANA[d].dirty) return ANA[d];
   const a = ל.analyzeDay(pts, G, (storeJson(FIX_KEY, {}))[d]);
   const C = a.points.length > 1 ? ל.classifyPoints(a.points, G) : [];
@@ -3292,7 +3305,7 @@ $('perf-body').addEventListener('click', async e => {
   const hd = t.closest('[data-hday]'); if(hd){ hsDay = hsDay === hd.dataset.hday ? null : hd.dataset.hday; if(hsDay && !ANA[hsDay]) await analyze(hsDay); renderPerf(); return; }
   const hs = t.closest('[data-hstat]'); if(hs){ stDay = hs.dataset.hstat; perfTab = 'stats'; renderPerf(); return; }
   const rp = t.closest('[data-replay]'); if(rp) return replayDay(rp.dataset.replay);
-  const gx = t.closest('[data-gpx]'); if(gx){ const pts = await dayPoints(gx.dataset.gpx); return exportText(`גלישה-${gx.dataset.gpx}.gpx`, ל.gpx(pts, 'Dolomites ' + gx.dataset.gpx), 'application/gpx+xml'); }
+  const gx = t.closest('[data-gpx]'); if(gx){ const pts = await dayPoints(gx.dataset.gpx); return exportText(`גלישה-${gx.dataset.gpx}.gpx`, ל.gpx(pts, TRIPN + ' ' + gx.dataset.gpx), 'application/gpx+xml'); }
   const sg = t.closest('[data-seg]'); if(sg) return segFix(hsDay, +sg.dataset.seg);
 });
 onHold($('perf-body'), '[data-planid]', el => planSheet(el.dataset.planid));
@@ -3678,7 +3691,7 @@ const EXFIG = (() => {
 /* =====================================================================
    חימום: התרגיל הנוכחי עם טיימר לכל שלב, הבא בתור, הסדרה, הקודם / השהיה / הבא. מעבר אוטומטי, צפצוף והקראה
    ===================================================================== */
-const WM_KEY = PFX + 'חימום-פעיל';
+const WM_KEY = PFX0 + 'חימום-פעיל';
 let wmPlan = null, WM = storeJson(WM_KEY, null), wmT = null;
 const wPlans = () => ל.warmPlans(D.file.warm.items);
 function wmSuggest(){ const ns = nowSt(), a = ns.next?.a || ns.cur?.a; return ל.warmFor(D.sched, a) || 'short'; }
@@ -3718,8 +3731,7 @@ function wmStart(){
 }
 function wmLoop(){
   clearInterval(wmT);
-  if(!WM) { if(NATIVE) NPhone.keepAwake({on: false}).catch(() => {}); return; }
-  if(NATIVE) NPhone.keepAwake({on: true}).catch(() => {});
+  awakeSync(); if(!WM) return;
   wmT = setInterval(() => {
     if(!WM) return clearInterval(wmT);
     const plan = wPlans().find(p => p.id === WM.plan); if(!plan){ WM = null; wmSave(); return; }
@@ -3728,7 +3740,7 @@ function wmLoop(){
       if(ev.type === 'beep' && pref('warmBeep')){ beepBurst(1, true); navigator.vibrate?.(150); }
       if(ev.type === 'say' && pref('warmVoice')) speak(ev.text);
       if(ev.type === 'soon' && pref('warmVoice')) speak(ev.text);
-      if(ev.type === 'done'){ speak('סיום'); toast('🎉 החימום הסתיים', {ms: 4000}); clearInterval(wmT); if(NATIVE) NPhone.keepAwake({on: false}).catch(() => {}); }
+      if(ev.type === 'done'){ speak('סיום'); toast('🎉 החימום הסתיים', {ms: 4000}); clearInterval(wmT); setTimeout(awakeSync, 0); }
     }
     if(r.events.length) wmSave();
     if(screen === 'warm' && !document.hidden) renderWarm();
@@ -3781,6 +3793,8 @@ var pfPage = null;
 const PF_TOGGLES = [['haptics', 'רטט בלחיצה ארוכה', 'רטט קצר כשמחזיקים פעילות, קובץ או תוכנית', true],
   ['askExit', 'לשאול לפני יציאה', 'כפתור "הקודם" במסך רגיל שואל "לצאת מהאפליקציה?"', true],
   ['timerSound', 'צליל בטיימר', 'כשטיימר מסתיים והאפליקציה פתוחה', true]];
+// הגדרות שקיימות רק בסלה רונדה: סוג הסקי פס, והחזרה לרכבל 83 של המלון. באתר אחר לא מוצגות
+const SKI_ONLY_SELLA = ['pass', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts'];
 const SKI_PAGE = ['pass', 'maxDiff', 'liftClose', 'returnMargin', 'returnSoon', 'returnAlerts', 'offRoute', 'track'];
 const VOICE_PAGE = ['voice', 'navVoice', 'voiceVol', 'voiceRate', 'voicePitch', 'voicePick', 'warmVoice', 'warmBeep', 'music'];   // עמוד משלו בהגדרות (9.12.2026): שיהיה ברור איפה העוצמה וסוג הקול
 const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מותרים בניווט ובתכנון', maxDiff: 'הניווט והסיבוב האוטומטי לא יעברו ברמה קשה יותר',
@@ -3790,7 +3804,8 @@ const SKI_NOTE = {pass: 'קובע אילו מסלולים ורכבלים מות�
 function pfPages(){
   const s = clState(), n = clAllReqs().length, P = ל.POWER[pref('power')] || ל.POWER.normal;
   return [['voice', '🔊', 'קול והקראה', voiceSub()],
-    ['ski', '⛷️', 'סקי', `${pref('pass') === 'local' ? 'Val Gardena – Alpe di Siusi' : 'Dolomiti Superski'} · רכבלים נסגרים ${pref('liftClose')} · חזרה, סטייה, הקלטה`],
+    ['resort', SKI_RESORT.flag, 'אתר סקי', `${SKI_RESORT.he}, ${SKI_RESORT.country} · החלפה${SKI_RESORT.trip ? '' : ' · תאריכי הטיול'}`],
+    ['ski', '⛷️', 'סקי', RID !== 'sella' ? `${SKI_RESORT.local} · סטייה, הקלטה` : `${pref('pass') === 'local' ? 'Val Gardena – Alpe di Siusi' : 'Dolomiti Superski'} · רכבלים נסגרים ${pref('liftClose')} · חזרה, סטייה, הקלטה`],
     ['power', '🔋', 'סוללה ורשת', pref('offline') ? '✈️ ללא אינטרנט' : 'עדכונים: ' + P.label],
     ['group', '👥', 'קבוצה', (n ? `📨 ${n} · ` : '') + (s.lists[0] ? s.lists[0].name + (pref('shareLoc') ? ' · 📍 מיקום משותף' : '') : s.pend.length ? '⏳ מחכה לאישור' : 'יצירה או הצטרפות')],
     ['look', '🎨', 'תצוגה ולשוניות', `${{system: 'לפי הטלפון', light: 'בהיר', dark: 'כהה'}[D.config.theme || 'system']} · מפה: ${ל.BASEMAPS[pref('mapStyle')].label} · גודל ${Object.fromEntries(FS_NAMES)[fsNow()]}`],
@@ -3923,11 +3938,11 @@ function renderPrefs(){
   $('pf-behav').innerHTML = PF_TOGGLES.map(([k, t, sub, def]) => `<label><span>${t}<small>${sub}</small></span><input type="checkbox" data-tg="${k}"${(D.config[k] ?? def) ? ' checked' : ''}></label>`).join('');
   $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
   musicAccUi();
-  $('pf-ski').innerHTML = SKI_PAGE.map(prefRow).join('');
+  $('pf-ski').innerHTML = SKI_PAGE.filter(k => !SKI_ONLY_SELLA.includes(k) || RID === 'sella').map(prefRow).join('');
   $('pf-mapstyle').innerHTML = prefRow('mapStyle') + '<h2 style="margin:12px 0 6px;font-size:15px">נקודות במפה</h2><div class="pf-tg">' + ['poiFood', 'poiWc', 'poiWater'].map(prefRow).join('') + '</div>';
   // סוללה ורשת
   const n = groupSize(), pp = ל.powerPlan(D.config, Math.max(2, n), 0), P = ל.POWER[pref('power')] || ל.POWER.normal;
-  $('pf-power').innerHTML = prefRow('offline') + `<div class="field"><label>עדכונים בזמן אמת</label><div class="opts">${Object.entries(ל.POWER).map(([k, x]) => `<button type="button" data-sp="power" data-v="${k}" class="${pref('power') === k ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
+  $('pf-power').innerHTML = prefRow('offline') + prefRow('screenOn') + `<div class="field"><label>עדכונים בזמן אמת</label><div class="opts">${Object.entries(ל.POWER).map(([k, x]) => `<button type="button" data-sp="power" data-v="${k}" class="${pref('power') === k ? 'on' : ''}">${esc(x.label)}</button>`).join('')}</div>
     <div class="note">${esc(P.note)}.\nבעמידה ממושכת (מעל 3 דקות, למשל בצהריים) ה-GPS מאט לבד.</div></div>
     <div class="note">📍 ${pref('offline') ? 'ללא אינטרנט: המיקום לא נשלח לאף אחד.' : pp.share ? `לחברים: כל ${pp.share.moving} שנ׳ בתנועה, כל ${pp.share.still} שנ׳ בעמידה (לפי ${Math.max(2, n)} בקבוצה).` : 'המיקום לא משותף (הגדרות ← קבוצה).'}
 ${pref('offline') ? '' : '🔋 מה עוד חוסך: "חיסכון בסוללה", סגנון מפה "שטח בלבד" (הגדרות ← תצוגה), ולסגור את המסך (ההקלטה ממשיכה).'}</div>`;
@@ -3937,12 +3952,13 @@ ${pref('offline') ? '' : '🔋 מה עוד חוסך: "חיסכון בסוללה"
     return `<label><span>${esc(p.label)}<small>${{shareLoc: 'החברים רואים איפה אני במפה. אפשר לכבות בכל רגע', shareBattery: 'החברים רואים כמה סוללה נשארה לי', shareStats: 'סיכום יומי (זמן, מרחק, ירידות) ללוח הקבוצה. בלי נקודות ה-GPS'}[k]}</small></span><input type="checkbox" data-sp="${k}"${pref(k) ? ' checked' : ''}${clActive() ? '' : ' disabled'}></label>`; }).join('')
     + (clActive() ? '' : '<div class="note">אחרי הצטרפות לקבוצה</div>');
   if(pfPage === 'phone') renderPfPhone();
+  $('pf-resort').innerHTML = resortCards('rs') + (SKI_RESORT.trip ? '' : `<div class="field"><label>📅 תאריכי הטיול ב${esc(SKI_RESORT.he)}</label><div class="btns" style="margin:0;align-items:center"><input type="date" id="rs-start" value="${ל.TRIP.start}"> עד <input type="date" id="rs-end" value="${ל.TRIP.end}"><button type="button" class="btn primary" id="rs-save">שמירה</button></div><div class="note">עד 21 יום. הלו״ז מתחיל ריק, ומוסיפים בו פעילויות כרגיל</div></div>`);
   $('pf-data').innerHTML = `<div class="btns" style="flex-direction:column">
     ${LOCAL ? `<button class="btn" type="button" data-dt="backup">💾 גיבוי עכשיו</button><button class="btn" type="button" data-dt="share">📤 שיתוף קובץ גיבוי</button>` : ''}
     <button class="btn" type="button" data-dt="restore">📥 שחזור מגיבוי</button>
     <button class="btn" type="button" data-dt="xsched">📗 הלו״ז לאקסל</button><button class="btn" type="button" data-dt="xperf">📗 ביצועים לאקסל</button>
     ${dataDays().map(d => `<button class="btn" type="button" data-dt="gpx:${d}">⬇️ GPX · ${esc(dayLetter(d))} ${esc(dayShort(d))}</button>`).join('')}</div>
-    <div class="note">${LOCAL ? 'גיבוי אוטומטי פעם ביום (בטלפון ובהורדות/טיול סקי), וגיבוי של גוגל כולל גם את הקבצים האישיים ואת ההקלטות.' + (store(PFX + 'גיבוי') ? '\nאחרון: ' + store(PFX + 'גיבוי').slice(0, 16).replace('T', ' ') : '') : 'באתר הנתונים בדפדפן הזה בלבד.'}</div>`;
+    <div class="note">${LOCAL ? 'גיבוי אוטומטי פעם ביום (בטלפון ובהורדות/טיול סקי), וגיבוי של גוגל כולל גם את הקבצים האישיים ואת ההקלטות.' + (store(PFX0 + 'גיבוי') ? '\nאחרון: ' + store(PFX0 + 'גיבוי').slice(0, 16).replace('T', ' ') : '') : 'באתר הנתונים בדפדפן הזה בלבד.'}</div>`;
   $('pf-about').innerHTML = `<h2 class="sec-h">${APP_NAME}</h2><div class="note">גרסה ${APP_VER}${APP_BUILD ? ` (${APP_BUILD})` : ''}${NATIVE ? ' · אנדרואיד' : ' · אתר'}${updAvail() ? `\n🆕 יש גרסה חדשה (${updLive})` : ''}
 פעילויות בלו״ז: ${live(D.sched).length} · תוכניות: ${live(D.plans).length} · קבצים: ${live(D.docs).length}</div>
     <div class="btns">${LOCAL && APP_BUILD ? `<button class="btn${updAvail() ? ' primary' : ''}" type="button" id="pf-updchk">${updAvail() ? '⬇️ עדכון גרסה' : '🔄 בדיקת עדכון'}</button>` : ''}<button class="btn" type="button" id="pf-upd">⬇️ התקנה מחדש</button></div>
@@ -3986,7 +4002,7 @@ $('pf-data').onclick = e => {
     ...ל.timed(D.sched).map(x => [dayLetter(x.day), x.day, x.a.start, x.a.end, x.a.title, KIND_HE[x.a.kind] || '', x.a.desc, x.a.note, {done: 'בוצע', cancelled: 'בוטל'}[x.a.status] || ''])]);
   if(k === 'xperf') return exportCsv('ביצועים', [['יום', 'תאריך', 'זמן כולל', 'זמן גלישה', 'זמן רכבלים', 'מרחק גלישה (ק״מ)', 'ירידות', 'רכבלים', 'ירידה מצטברת (מ׳)', 'מהירות ממוצעת', 'מהירות שיא'],
     ...dataDays().map(d => { const s = SUM[d].stats; return [dayLetter(d), d, hm(s.total), hm(s.time.ski), hm(s.time.lift), km(s.dist.ski), s.runs, s.liftRides, Math.round(s.vert.down), s.speed.avg.toFixed(1), s.speed.max.kmh.toFixed(1)]; })]);
-  if(k.startsWith('gpx:')){ const d = k.slice(4); dayPoints(d).then(pts => exportText(`גלישה-${d}.gpx`, ל.gpx(pts, 'Dolomites ' + d), 'application/gpx+xml')); }
+  if(k.startsWith('gpx:')){ const d = k.slice(4); dayPoints(d).then(pts => exportText(`גלישה-${d}.gpx`, ל.gpx(pts, TRIPN + ' ' + d), 'application/gpx+xml')); }
 };
 /** "לאקסל": CSV עם BOM (נפתח באקסל עם עברית תקינה) */
 function exportCsv(name, rows){
@@ -4011,6 +4027,7 @@ async function setPref(k, v, el){
   if((k === 'shareLoc' || k === 'shareBattery') && v && !(await sure(k === 'shareLoc' ? 'לשתף את המיקום שלי עם חברי הקבוצה?' : 'לשתף את רמת הסוללה שלי עם חברי הקבוצה?', 'כן, לשתף',
     {no: 'לא', note: k === 'shareLoc' ? 'החברים יראו איפה אני במפה, גם כשהאפליקציה ברקע בזמן הקלטה. אפשר לכבות בכל רגע כאן.' : 'נשלח יחד עם המיקום'}))){ if(el) el.checked = false; return; }
   saveConfig({[k]: v});
+  if(k === 'screenOn'){ AWAKE_T = Date.now(); awakeSync(); }
   if(k === 'offline'){ if(v){ clStopAll(); toast('✈️ ללא אינטרנט: שום דבר לא נשלח ולא מתקבל. ה-GPS וההקלטה ממשיכים', {ms: 5000}); } else { clStart(); wxLoad(); toast('🌐 חזרנו לרשת'); } }
   if(['offline', 'power', 'shareLoc', 'shareBattery'].includes(k)) trackSync();
   if(k === 'shareStats' && v) Object.keys(SUM).forEach(shareDayStats);
@@ -4043,8 +4060,8 @@ $('pf-phone').onclick = phClick;
 /* ---------- הרשאות בהתחלה (בקשת נדב 13.12.2026): פעם אחת אחרי ההתקנה, הכול במקום אחד, כולל "מה מתנגן". אחר כך: הגדרות ← טלפון והרשאות ---------- */
 function permRefresh(){ if(pfPage === 'phone') renderPfPhone(); if($('dlg-perms')?.open) renderPfPhone($('perm-rows'), true); }
 async function permsSetup(){
-  if(!NATIVE || store(PFX + 'הרשאות.הוצג')) return;
-  store(PFX + 'הרשאות.הוצג', nowIso());
+  if(!NATIVE || store(PFX0 + 'הרשאות.הוצג')) return;
+  store(PFX0 + 'הרשאות.הוצג', nowIso());
   let d = $('dlg-perms');
   if(!d){ d = document.createElement('dialog'); d.id = 'dlg-perms'; d.setAttribute('aria-label', 'הרשאות'); document.body.appendChild(d); }
   d.innerHTML = `<div class="dlg"><h2 style="padding:0 0 4px">🔐 הרשאות</h2><div class="note" style="margin:0 0 6px">פעם אחת, כדי שהכול יעבוד. אפשר לשנות אחר כך: הגדרות ← 📱 טלפון והרשאות</div>
@@ -4057,24 +4074,62 @@ async function permsSetup(){
 }
 document.addEventListener('visibilitychange', () => { if(!document.hidden) setTimeout(permRefresh, 600); });   // חוזרים מהגדרות הטלפון: המצב מתעדכן
 
+/* ---------- המסך דולק (בקשת נדב 13.12.2026): לפי ההגדרה, מהנגיעה האחרונה. בחימום תמיד דולק ---------- */
+var AWAKE_T = Date.now(), AWAKE_ON = null;   // var: החימום יכול לקרוא לזה כבר בעלייה
+function awakeSync(){
+  const min = +pref('screenOn') || 0, want = !!WM || (min > 0 && !document.hidden && Date.now() - AWAKE_T < min * 60000);
+  if(want === AWAKE_ON) return; AWAKE_ON = want;
+  if(NATIVE) NPhone.keepAwake({on: want}).catch(() => {});
+}
+['pointerdown', 'keydown'].forEach(t => document.addEventListener(t, () => { AWAKE_T = Date.now(); if(!AWAKE_ON) awakeSync(); }, {passive: true, capture: true}));
+document.addEventListener('visibilitychange', () => { if(!document.hidden) AWAKE_T = Date.now(); awakeSync(); });
+setInterval(awakeSync, 15000);
+/* ---------- בניווט: מדליקים את המסך ורואים את האפליקציה לפני פתיחת הנעילה (בקשת נדב 13.12.2026) ---------- */
+var LOCK_ON = null;
+setInterval(() => { const want = !!NAV; if(want === LOCK_ON || !NATIVE) return; LOCK_ON = want; NPhone.showOnLock?.({on: want})?.catch?.(() => {}); }, 2000);
+
+/* ---------- אתר סקי (אפיון 12.12.2026): בחירה בהתקנה, החלפה בהגדרות. כל אתר ארוז באפליקציה ועובד בלי רשת ---------- */
+function resortCards(mode){
+  return `<div class="rs-list">${SKI_RESORTS.map(r => `<button type="button" class="rs-card${r.id === RID ? ' on' : ''}" data-${mode}="${r.id}">
+    <span class="rs-f">${r.flag}</span><span class="rs-b"><b>${esc(r.he)}</b><small>${esc(r.local)} · ${esc(r.country)}</small>
+    <small>${r.km ? bdi(r.km + ' ק״מ מסלולים במפה') + ' · ' : ''}✓ בטלפון, גם בלי רשת${r.built ? ' · עודכן ' + esc(r.built.split('-').reverse().join('.')) : ''}</small></span>
+    <span class="rs-on">${r.id === RID ? '✓ פעיל' : 'מעבר'}</span></button>`).join('')}</div>`;
+}
+function resortGo(id){
+  if(id === RID) return;
+  const r = SKI_RESORTS.find(x => x.id === id); if(!r) return;
+  try{ localStorage.setItem('סקי-אתר', id); }catch(e){}
+  toast(`${r.flag} עוברים ל${r.he}…`); setTimeout(() => location.reload(), 300);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest?.('[data-rs], [data-rso]'); if(b) return resortGo(b.dataset.rs || b.dataset.rso);
+  if(e.target.closest?.('#rs-save')){
+    const a = $('rs-start').value, z = $('rs-end').value;
+    if(!a || !z || z < a) return toast('צריך תאריך התחלה ותאריך סיום אחריו', {err: true});
+    store(PFX + 'טיול', JSON.stringify({start: a, end: z})); toast('✓ נשמר'); setTimeout(() => location.reload(), 300);
+  }
+  if(e.target.closest?.('[data-resort-go]')){ show('prefs'); pfGo('resort'); }
+});
+
 /* ---------- התקנה חדשה: שם, או שחזור מגיבוי ---------- */
 function onboard(){
-  $('o-body').innerHTML = `<div style="text-align:center;padding-top:30px"><img src="icon-192.png" width="96" height="96" alt="" style="border-radius:22px">
-    <h2 style="padding:0;font-size:24px">⛷️ סקי</h2><div class="note">Dolomites · ${esc(dayShort(ל.TRIP.start))}–${esc(dayShort(ל.TRIP.end))} 2027</div></div>
+  $('o-body').innerHTML = `<div style="text-align:center;padding-top:22px"><img src="icon-192.png" width="80" height="80" alt="" style="border-radius:20px">
+    <h2 style="padding:0;font-size:24px">⛷️ סקי</h2></div>
+    <div class="field"><label>איזה אזור לטעון?</label>${resortCards('rso')}<div class="note">אפשר להחליף אחר כך: הגדרות ← אתר סקי</div></div>
     <div class="field"><label for="o-name">איך קוראים לך? (מה שחברי הקבוצה רואים)</label><input id="o-name" autocomplete="off"></div>
     <div class="field" style="display:flex;align-items:center;gap:12px"><span id="o-av" class="av" style="width:56px;height:56px;font-size:24px">📷</span><button class="btn" type="button" id="o-photo">📷 תמונת פנים</button><span class="muted" style="font-size:12.5px">החברים יראו אותך איתה במפה</span></div>
     <div class="note">• לו״ז: כל הטיול, שעה אחר שעה\n• מסלולים: מפה, ניווט, חברים ונקודת מפגש\n• ביצועים: הקלטה וסטטיסטיקות\n• חימום: עם טיימר לכל תרגיל\n🔒 המיקום והקבצים נשארים בטלפון. לקבוצה עולה רק מה שבוחרים.</div>
     <div class="btns"><button class="btn" type="button" id="o-restore">📥 שחזור מגיבוי</button><button class="btn primary" type="button" id="o-go">יאללה ›</button></div>`;
   $('o-restore').onclick = restoreBackup;
-  $('o-photo').onclick = async () => { if(await pickPhoto()){ $('o-av').textContent = ''; $('o-av').style.backgroundImage = `url('${myPhoto()}')`; } store(PFX + 'נשאל-תמונה', '1'); };
-  $('o-go').onclick = () => { const n = $('o-name').value.trim(); if(n) saveConfig({userName: n}); store(PFX + 'הוכנס', nowIso()); store(PFX + 'משתמש-חדש', null); saveConfig({}); $('dlg-onboard').close(); permsSetup(); };
+  $('o-photo').onclick = async () => { if(await pickPhoto()){ $('o-av').textContent = ''; $('o-av').style.backgroundImage = `url('${myPhoto()}')`; } store(PFX0 + 'נשאל-תמונה', '1'); };
+  $('o-go').onclick = () => { const n = $('o-name').value.trim(); if(n) saveConfig({userName: n}); store(PFX0 + 'הוכנס', nowIso()); store(PFX0 + 'משתמש-חדש', null); saveConfig({}); $('dlg-onboard').close(); permsSetup(); };
   $('dlg-onboard').addEventListener('cancel', e => e.preventDefault());
   $('dlg-onboard').showModal();
 }
 
 /* ---------- אתחול ---------- */
 applyTheme();
-if(!store(PFX + 'תצורה')) store(PFX + 'תצורה', JSON.stringify(D.config));
+if(!store(PFX0 + 'תצורה')) store(PFX0 + 'תצורה', JSON.stringify(D.config));
 show(SCREENS.includes(location.hash.slice(1)) ? location.hash.slice(1) : D.config.startScreen || 'sched');
 document.documentElement.classList.remove('booting');
 if(NEW_USER) onboard(); else setTimeout(permsSetup, 1500);   // מי שכבר מותקן: פעם אחת אחרי העדכון

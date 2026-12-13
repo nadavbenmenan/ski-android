@@ -357,6 +357,17 @@ public class PhonePlugin extends Plugin {
     }
 
     /** המסך לא נכבה (ניווט, חימום) */
+    /** בניווט: מדליקים את המסך ורואים את האפליקציה לפני פתיחת הנעילה (בקשת נדב 13.12.2026). הנעילה עצמה נשארת */
+    @PluginMethod
+    public void showOnLock(PluginCall call) {
+        boolean on = Boolean.TRUE.equals(call.getBoolean("on", false));
+        getActivity().runOnUiThread(() -> {
+            if (Build.VERSION.SDK_INT >= 27) getActivity().setShowWhenLocked(on);
+            else if (on) getActivity().getWindow().addFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+            else getActivity().getWindow().clearFlags(android.view.WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED);
+            call.resolve();
+        });
+    }
     @PluginMethod
     public void keepAwake(PluginCall call) {
         boolean on = call.getBoolean("on", false);

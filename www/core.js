@@ -145,9 +145,21 @@ const fromMin = n => { n = ((n % 1440) + 1440) % 1440; return pad(Math.floor(n /
 function validTime(t) { return /^([01]?\d|2[0-3]):[0-5]\d$/.test(String(t || '')); }
 
 /* ---------- הטיול ---------- */
-const TRIP = {name: 'Dolomites 2027', start: '2027-02-02', end: '2027-02-07', tz: TZ_IT,
-  days: ['2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07']};
-const DAY_TITLES = {
+// האתר הפעיל (resorts/resorts.js, 12.12.2026). בלי דפדפן (בדיקות): סלה רונדה
+const RESORT = (typeof self !== 'undefined' && self.SKI_RESORT) || {id: 'sella', diff: 'it', pfx: 'סקי.', trip: 'Dolomites 2027'};
+/** אתר בלי טיול קבוע: התאריכים מההגדרות (נשמרים ב-<pfx>טיול). עד שבוחרים: השבוע הקרוב. עד 21 יום */
+function tripDates(R, saved) {
+  const t0 = new Date(), iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+  const ok = s => /^\d{4}-\d{2}-\d{2}$/.test(s || '');
+  const start = ok(saved && saved.start) ? saved.start : iso(t0);
+  let end = ok(saved && saved.end) && saved.end >= start ? saved.end : iso(new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + 6));
+  const days = []; for (let d = start; d <= end && days.length < 21; ) { days.push(d); const [y, m, dd] = d.split('-').map(Number); d = iso(new Date(y, m - 1, dd + 1)); }
+  return {name: R.local || R.he || 'הטיול', start, end: days[days.length - 1], tz: TZ_IT, days};
+}
+const TRIP = RESORT.trip ? {name: 'Dolomites 2027', start: '2027-02-02', end: '2027-02-07', tz: TZ_IT,
+  days: ['2027-02-02', '2027-02-03', '2027-02-04', '2027-02-05', '2027-02-06', '2027-02-07']}
+  : tripDates(RESORT, (() => { try { return JSON.parse(localStorage.getItem(RESORT.pfx + 'טיול')); } catch (e) { return null; } })());
+const DAY_TITLES = !RESORT.trip ? {} : {
   '2027-02-02': 'טיסה ונסיעה למלון', '2027-02-03': 'יום גלישה ראשון', '2027-02-04': 'יום גלישה מלא',
   '2027-02-05': 'יום גלישה מלא', '2027-02-06': 'גלישה וטיסה חזרה', '2027-02-07': 'חזרה לישראל'};
 
@@ -165,7 +177,7 @@ const SKI_DAY_BASE = [
   ['07:45', '', 'הגעה לרכבל', 'drive'], ['08:00', '', 'עלייה ברכבל 83', 'lift'], ['08:30', '', 'תחילת גלישה', 'ski'],
   ['12:30', '', 'הפסקת צהריים', 'break'], ['13:00', '', 'המשך גלישה', 'ski'], ['16:30', '', 'סיום גלישה', 'skiEnd'],
   ['17:00', '', 'בריכה וספא', 'spa'], ['19:30', '', 'ארוחת ערב', 'meal']];
-const SEED_SCHEDULE = {
+const SEED_SCHEDULE = !RESORT.trip ? {} : {
   '2027-02-02': [['15:55', '', 'הגעה לנתב״ג', 'airport', TZ_IL], ['18:55', '', 'המראה', 'flight', TZ_IL],
     ['22:20', '', 'נחיתה במילאנו מלפנסה', 'flight'], ['23:30', '00:00', 'איסוף הרכב ויציאה למלון', 'drive']],
   '2027-02-03': [['03:00', '04:00', 'הגעה למלון Waldrast', 'hotel'], ['06:45', '', 'קימה', 'wake'], ['07:00', '', 'ארוחת בוקר', 'meal'],
@@ -469,6 +481,8 @@ const warmPlans = custom => mergeById(WARM_PLANS, custom).filter(p => !p.deleted
 const DIFF = {novice: 0, easy: 1, intermediate: 2, advanced: 3, expert: 3, freeride: 4, unknown: 2, connection: 1};
 const DIFF_NAME = {novice: 'ירוק', easy: 'כחול', intermediate: 'אדום', advanced: 'שחור', expert: 'שחור', freeride: 'אוף-פיסט', unknown: 'לא ידוע', connection: 'חיבור'};
 const DIFF_COLOR = {novice: '#2e7d32', easy: '#1565c0', intermediate: '#d32f2f', advanced: '#212121', expert: '#212121', freeride: '#ef6c00', unknown: '#757575', connection: '#9e9e9e'};
+// צבעי קושי לפי מדינה (אפיון 12.12.2026): בצרפת ירוק, כחול, אדום, שחור. באיטליה אין ירוק: novice כחול
+if (RESORT.diff === 'it') { DIFF_COLOR.novice = DIFF_COLOR.easy; DIFF_NAME.novice = 'כחול'; }
 const LIFT_NAME = {gondola: 'גונדולה', cable_car: 'רכבל', chair_lift: 'רכסל', mixed_lift: 'רכבל משולב', platter: 'מעלית צלחת',
   't-bar': 'מעלית T', drag_lift: 'מעלית גרירה', rope_tow: 'חבל גרירה', magic_carpet: 'מסוע', funicular: 'רכבת הרים'};
 const LIFT_MS = {gondola: 5, cable_car: 8, chair_lift: 3.5, mixed_lift: 5, platter: 3, 't-bar': 3, drag_lift: 3, rope_tow: 2, magic_carpet: 0.8, funicular: 6};
@@ -1417,6 +1431,12 @@ const STATUS_HE = {ski: 'גולש', lift: 'ברכבל', queue: 'בהמתנה', w
 const TRACK = {maxAcc: 35, maxSpeed: 42, maxVz: 12, maxKmh: 130, stopMs: 0.6, skiMs: 2.2, liftVz: 0.35, skiVz: -0.25,
   minRunDrop: 25, minRunSec: 30, absorbSec: 25, queueM: 120, liftNearM: 30, vertStep: 5, runGap: 120};
 
+/** רק נקודות בתוך האתר שנבחר (bbox + שוליים). ימים של אתר אחר נשמרים בטלפון, אבל לא מוצגים (בקשת נדב 13.12.2026) */
+function ptsInBox(points, bbox, pad = 0.03) {
+  if (!bbox) return points || [];
+  return (points || []).filter(p => p && p.lat >= bbox[0] - pad && p.lat <= bbox[2] + pad && p.lon >= bbox[1] - pad && p.lon <= bbox[3] + pad);
+}
+
 function cleanTrack(points) {
   const P = [...(points || [])].filter(p => p && isFinite(p.lat) && isFinite(p.lon) && isFinite(p.t)).sort((a, b) => a.t - b.t);
   const out = [];
@@ -2117,7 +2137,10 @@ const SKI_PREFS = [
   {k: 'returnMargin', label: 'מרווח ביטחון בחזרה (דקות)', type: 'number', def: 15, min: 0, max: 60},
   {k: 'returnSoon', label: 'התראה "להתחיל לחזור" (דקות לפני)', type: 'number', def: 20, min: 5, max: 90},
   {k: 'returnAlerts', label: 'התראות חזרה', type: 'toggle', def: true},
-  {k: 'offRoute', label: 'התראה בסטייה מהתוכנית', type: 'toggle', def: true},
+  // סטייה: רטט והקראה בלבד, בלי התראה (בקשת נדב 13.12.2026)
+  {k: 'offRoute', label: 'רטט והקראה "סטייה" כשיוצאים מהתוכנית', type: 'toggle', def: true},
+  // כמה זמן המסך נשאר דולק כשהאפליקציה פתוחה, מהנגיעה האחרונה (בקשת נדב 13.12.2026). 0 = לפי הטלפון
+  {k: 'screenOn', label: '💡 המסך נשאר דולק כשהאפליקציה פתוחה', type: 'choice', def: '0', options: [['0', 'לפי הטלפון'], ['1', 'דקה'], ['5', '5 דק׳'], ['10', '10 דק׳'], ['30', 'חצי שעה'], ['60', 'שעה']]},
   {k: 'track', label: 'הקלטת גלישה אוטומטית', type: 'toggle', def: true},
   {k: 'shareLoc', label: 'שיתוף מיקום עם הקבוצה', type: 'toggle', def: false},
   {k: 'shareBattery', label: 'שיתוף סוללה עם הקבוצה', type: 'toggle', def: false},
@@ -2304,11 +2327,11 @@ function squareCrop(w, h) {
 return {
   SEC, MIN, HOUR, DAY, pad, clamp, uid, nowIso, mergeById, live, hav, dist, lineLen, nearOnLine, bearing, kmh, durText, clock, kmText,
   TZ_IL, TZ_IT, TZ_NAME, tzOffset, offsetByRule, zonedMs, localParts, addDays, dayTitle, toMin, fromMin, validTime, DAY_NAMES,
-  TRIP, DAY_TITLES, KIND_ICON, KIND_DUR, seedSchedule, dayActs, timed, dayWarnings, tripDay, nowState, skiTimeLeft,
+  TRIP, RESORT, tripDates, DAY_TITLES, KIND_ICON, KIND_DUR, seedSchedule, dayActs, timed, dayWarnings, tripDay, nowState, skiTimeLeft,
   actUpdate, actMove, actReorder, actAdd, actDuplicate, actCopyToDay, actRemove, actStatus, actReminders, warmFor, daySummaryLine,
   WARM_PLANS, warmPlans, warmTotal, warmStart, warmTick, warmPause, warmResume, warmSkip, warmView, warmCopy, warmMoveEx,
   DIFF, DIFF_NAME, DIFF_COLOR, LIFT_NAME, buildGraph, edgeOk, dijkstra, route, pathInfo, steps, elName, nearestNode, nearestEdge, whereAmI,
-  elChain, entryNodes, walkTo, planCompile, planFill, planAtoB, planLoop, routeHome, navStart, navUpdate, returnAlert, liftStatus, statusMark, statusMap, needsSuperski, searchMap, project, unproject, terrainRect, TOPO, topoUrl, BASEMAPS, mapStyle, tileUrl,
+  ptsInBox, elChain, entryNodes, walkTo, planCompile, planFill, planAtoB, planLoop, routeHome, navStart, navUpdate, returnAlert, liftStatus, statusMark, statusMap, needsSuperski, searchMap, project, unproject, terrainRect, TOPO, topoUrl, BASEMAPS, mapStyle, tileUrl,
   KINDS, KIND_HE, STATUS_HE, TRACK, cleanTrack, kinematics, classifyPoints, segmentTrack, matchSegment, analyzeDay, dayStats, emptyStats, runGroups, runInfo,
   pointKmh, pointAt, replayAt, daySeries, timeSplit, SPEED_BANDS, speedColor, speedLines, sumStats, compareDays, shareStats, coverage, gpx, packTrack, unpackTrack, liveStatus,
   CL_COLS, QUICK_MSGS, LOC_RULE, locRuleFor, locShouldSend, locWritesPerDay, locReadsPerDay, locPayload, friendView, meetPoint, joinFriend, arrived, BOARD_METRICS, groupBoard, sumShared, CMP_METRICS, groupCompare, groupDays, groupSeries,
