@@ -387,7 +387,12 @@ public class PhonePlugin extends Plugin {
     public void nowPlaying(PluginCall call) {
         JSObject r = new JSObject();
         try {
-            if (!mediaAccess()) { r.put("access", false); call.resolve(r); return; }
+            if (!mediaAccess()) {   // בלי גישה: רק אם משהו מתנגן עכשיו (לא צריך הרשאה), כדי לבקש את הגישה רק כששיר באמת מתנגן
+                r.put("access", false);
+                android.media.AudioManager am = (android.media.AudioManager) getContext().getSystemService(Context.AUDIO_SERVICE);
+                r.put("active", am != null && am.isMusicActive());
+                call.resolve(r); return;
+            }
             r.put("access", true);
             android.media.session.MediaController c = mediaNow();
             if (c == null || c.getMetadata() == null) { call.resolve(r); return; }

@@ -311,8 +311,8 @@ html.chrome-off #music-bar{display:none}html.chrome-off.has-music #map-wrap{top:
 #music-ask .b{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
 #music-ask button{border:0;border-radius:12px;padding:8px 12px;font:600 14px Rubik,sans-serif;background:#1DB954;color:#fff}
 #music-ask button.g{background:rgba(255,255,255,.14)}#music-ask button.x{background:none;opacity:.7;margin-inline-start:auto}
-html.has-music-ask #hero,html.has-music-ask main.screen{padding-top:calc(var(--st) + 128px)}
-html.has-music-ask #map-wrap{top:calc(var(--st) + 124px)}
+html.has-music-ask #hero,html.has-music-ask main.screen{padding-top:calc(var(--st) + var(--mask,120px) + 12px)}
+html.has-music-ask #map-wrap{top:calc(var(--st) + var(--mask,120px) + 10px)}
 html.chrome-off #music-ask{display:none}html.chrome-off.has-music-ask #map-wrap{top:0}
 #timer-bar{position:fixed;top:calc(var(--st) + 6px);left:50%;transform:translateX(-50%);z-index:60;display:flex;gap:6px}
 #timer-bar .tm{background:#13233B;color:#fff;border-radius:999px;padding:6px 12px;font-size:13px;display:flex;gap:8px;cursor:pointer}
@@ -562,7 +562,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
   <div class="btns"><button class="btn del" id="tmr-cancel" type="button">ביטול הטיימר</button><button class="btn" id="tmr-plus" type="button">+1 דקה</button><button class="btn primary" id="tmr-close" type="button">סגירה</button></div>
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 25;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 26;</script>
 <script src="core.js"></script>
 <script src="map.js"></script>
 <script src="terrain.js"></script>
@@ -1668,7 +1668,7 @@ function speak(text){
 
 /* --- מה מתנגן (בקשת נדב 12.12.2026): ספוטיפיי או כל נגן, בפס קטן למעלה. רק בטלפון, רק כשיש שיר, ואפשר לכבות בהגדרות ---
    אנדרואיד מראה את השיר רק לאפליקציה עם "גישה להתראות" (ההתראות עצמן לא נקראות) */
-let MUSIC = null, MUSIC_ACC = null;
+let MUSIC = null, MUSIC_ACC = null, MUSIC_ON = 0;   // MUSIC_ON: כמה בדיקות ברצף מתנגן משהו בטלפון (גם בלי גישה; הקראה קצרה לא נחשבת)
 function musicRender(m){
   MUSIC = m && m.title && pref('music') ? m : null;
   let bar = $('music-bar');
@@ -1701,7 +1701,7 @@ let MUSIC_ART = {key: '', art: ''};
 async function musicPoll(){
   if(!NATIVE || !NPhone?.nowPlaying || document.hidden) return;
   if(!pref('music')){ musicAskRender(); return musicRender(null); }
-  try{ const r = await NPhone.nowPlaying({artKey: MUSIC_ART.key}); const acc = !!r?.access; if(acc !== MUSIC_ACC){ MUSIC_ACC = acc; musicAccUi(); } musicAskRender();
+  try{ const r = await NPhone.nowPlaying({artKey: MUSIC_ART.key}); const acc = !!r?.access; if(acc !== MUSIC_ACC){ MUSIC_ACC = acc; musicAccUi(); } MUSIC_ON = !acc && r?.active ? MUSIC_ON + 1 : 0; musicAskRender();
     if(r && r.art != null && r.key){ MUSIC_ART = {key: r.key, art: r.art}; }   // העטיפה נשלחת רק כשהשיר מתחלף
     if(r && r.key === MUSIC_ART.key) r.art = MUSIC_ART.art;
     musicRender(acc ? r : null); }catch(e){}
@@ -1715,25 +1715,26 @@ document.addEventListener('click', e => {
   if(MUSIC && (act === 'play' || act === 'pause')){ const now = Date.now(), m = MUSIC, pos = (+m.pos || 0) + (m.playing && m.at ? now - m.at : 0); musicRender(Object.assign({}, m, {playing: act === 'play', pos, at: now})); }
   NPhone?.mediaCtl?.({act}).catch(() => {}); setTimeout(musicPoll, 500);
 }, true);
-/** אין גישה לראות מה מתנגן (13.12.2026): כרטיס קטן למעלה עם כפתור ישיר לאישור. אחרי לחיצה אחת: גם הדרך ל"התרת הגדרות מוגבלות" */
+/** אין גישה לראות מה מתנגן (13.12.2026): כרטיס קטן למעלה עם כפתור ישיר לאישור, רק כששיר באמת מתנגן ברקע (בקשת נדב). אחרת: הגדרות ← טלפון והרשאות */
 function musicAskRender(){
-  const show = NATIVE && pref('music') && MUSIC_ACC === false && !store(PFX + 'מוזיקה.לא-עכשיו');
+  const show = NATIVE && pref('music') && MUSIC_ACC === false && MUSIC_ON >= 2 && !store(PFX + 'מוזיקה.לא-עכשיו');
   let el = $('music-ask'); document.documentElement.classList.toggle('has-music-ask', !!show);
   if(!show){ if(el) el.remove(); return; }
   if(!el || el.parentNode !== topLayer()){ if(el) el.remove(); el = document.createElement('div'); el.id = 'music-ask'; topLayer().appendChild(el); }
   const tried = !!store(PFX + 'מוזיקה.ניסה');
-  const h = `<div class="t"><i>♫</i><div><b>להציג כאן את ספוטיפיי?</b><small>${tried ? 'המתג ב"גישה להתראות" אפור? קודם 1 (⋮ למעלה ← "התרת הגדרות מוגבלות"), ואז 2' : 'צריך לאשר פעם אחת "גישה להתראות" לאפליקציה. ההתראות עצמן לא נקראות'}</small></div></div>`
+  const h = `<div class="t"><i>♫</i><div><b>להציג כאן את ספוטיפיי?</b><small>${tried ? 'המתג אפור ("נשלט על-ידי הגדרה מוגבלת")? לוחצים עליו פעם אחת, ואז 1 ← ⋮ למעלה ← "התרת הגדרות מוגבלות", ואז 2' : 'צריך לאשר פעם אחת "גישה להתראות" לאפליקציה. ההתראות עצמן לא נקראות'}</small></div></div>`
     + `<div class="b">${tried ? '<button type="button" class="g" data-muacc="info">1. פרטי האפליקציה</button><button type="button" data-muacc="list">2. גישה להתראות</button>' : '<button type="button" data-muacc="list">אישור גישה</button>'}<button type="button" class="x" data-muask="no">לא עכשיו</button></div>`;
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
+  document.documentElement.style.setProperty('--mask', el.offsetHeight + 'px');   // התוכן יורד בדיוק בגובה הכרטיס
 }
-document.addEventListener('click', e => { if(e.target.closest?.('[data-muask="no"]')){ store(PFX + 'מוזיקה.לא-עכשיו', '1'); musicAskRender(); toast('אפשר לאשר אחר כך: הגדרות ← 🔊 קול והקראה ← 🎵'); } });
-/** בהגדרות (קול והקראה): אם אין גישה, הסבר ושני כפתורים */
+document.addEventListener('click', e => { if(e.target.closest?.('[data-muask="no"]')){ store(PFX + 'מוזיקה.לא-עכשיו', '1'); musicAskRender(); toast('אפשר לאשר אחר כך: הגדרות ← 📱 טלפון והרשאות'); } });
+/** בהגדרות (טלפון והרשאות): מה מתנגן, עם מצב האישור ושני כפתורים */
 function musicAccUi(){
   const el = $('music-acc'); if(!el) return;
-  if(!NATIVE){ el.innerHTML = '<div class="note">🎵 מה מתנגן: רק באפליקציה בטלפון</div>'; return; }
-  if(!pref('music') || MUSIC_ACC !== false){ el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="field"><div class="note" style="margin:0 0 6px">🎵 כדי לראות מה מתנגן צריך לאשר לאפליקציה "גישה להתראות" (ההתראות עצמן לא נקראות). אם האישור אפור: קודם 1, ואז 2.</div>
-    <div class="btns" style="margin:0"><button type="button" class="btn" data-muacc="info">1. פרטי האפליקציה ← ⋮ ← התרת הגדרות מוגבלות</button><button type="button" class="btn navy" data-muacc="list">2. גישה להתראות ← ${esc(APP_NAME)}</button></div></div>`;
+  if(!NATIVE){ el.innerHTML = ''; return; }
+  const ok = MUSIC_ACC === true, off = !pref('music');
+  el.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🎵</span><span class="b"><span class="t">מה מתנגן (ספוטיפיי)</span><span class="s">${off ? 'כבוי (הגדרות ← קול והקראה)' : ok ? '✓ מאושר' : 'צריך "גישה להתראות" (ההתראות עצמן לא נקראות). המתג אפור? לוחצים עליו פעם אחת, ואז 1 ← ⋮ למעלה ← "התרת הגדרות מוגבלות", ואז 2'}</span></span></div>`
+    + (ok || off ? '' : `<div class="btns" style="margin:0 0 6px"><button type="button" class="btn" data-muacc="info">1. פרטי האפליקציה</button><button type="button" class="btn navy" data-muacc="list">2. גישה להתראות ← ${esc(APP_NAME)}</button></div>`);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest?.('[data-muacc]'); if(!b) return;
@@ -3805,7 +3806,7 @@ function pfPages(){
     ['group', '👥', 'קבוצה', (n ? `📨 ${n} · ` : '') + (s.lists[0] ? s.lists[0].name + (pref('shareLoc') ? ' · 📍 מיקום משותף' : '') : s.pend.length ? '⏳ מחכה לאישור' : 'יצירה או הצטרפות')],
     ['look', '🎨', 'תצוגה ולשוניות', `${{system: 'לפי הטלפון', light: 'בהיר', dark: 'כהה'}[D.config.theme || 'system']} · מפה: ${ל.BASEMAPS[pref('mapStyle')].label} · גודל ${Object.fromEntries(FS_NAMES)[fsNow()]}`],
     ['behav', '⚙️', 'התנהגות', 'רטט, שאלה לפני יציאה, צליל בטיימר'],
-    NATIVE && ['phone', '📱', 'טלפון והרשאות', 'מיקום ברקע, התראות, סוללה'],
+    NATIVE && ['phone', '📱', 'טלפון והרשאות', 'מיקום ברקע, התראות, סוללה, מה מתנגן'],
     ['data', '📤', 'ייצוא וגיבוי', 'גיבוי, שחזור, אקסל, GPX'],
     ['about', 'ℹ️', 'גרסאות ואודות', updAvail() ? '🔴 יש גרסה חדשה: עדכון גרסה' : 'עדכון גרסה, קרדיטים']].filter(Boolean);
 }
@@ -3931,7 +3932,7 @@ function renderPrefs(){
   $('pf-fs-n').textContent = fsNow() === 'auto' ? `מותאם למסך ולגופן של הטלפון: ${Math.round(autoZoom() * 100)}%` : '';
   $('s-accent').value = accentNow();
   $('pf-behav').innerHTML = PF_TOGGLES.map(([k, t, sub, def]) => `<label><span>${t}<small>${sub}</small></span><input type="checkbox" data-tg="${k}"${(D.config[k] ?? def) ? ' checked' : ''}></label>`).join('');
-  $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div id="music-acc"></div><div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
+  $('pf-voice').innerHTML = VOICE_PAGE.map(prefRow).join('') + '<div class="note" style="padding:8px 0 2px">גם בזמן ניווט: 🔊/🔇 בפס התחתון משתיק ומפעיל. העוצמה והסוג נקבעים כאן.</div>';
   musicAccUi();
   $('pf-ski').innerHTML = SKI_PAGE.map(prefRow).join('');
   $('pf-mapstyle').innerHTML = prefRow('mapStyle') + '<h2 style="margin:12px 0 6px;font-size:15px">נקודות במפה</h2><div class="pf-tg">' + ['poiFood', 'poiWc', 'poiWater'].map(prefRow).join('') + '</div>';
@@ -3972,7 +3973,9 @@ async function renderPfPhone(){
   box.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">📍</span><span class="b"><span class="t">מיקום</span><span class="s">${loc === 'granted' ? '✓ מאושר' : 'צריך אישור כדי להקליט ולנווט'}</span></span><button class="btn" type="button" data-ph="loc">אישור</button></div>
     <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔔</span><span class="b"><span class="t">התראות</span><span class="s">תזכורות לו״ז, זמן לחזור, מפגש</span></span><button class="btn" type="button" data-ph="notif">אישור</button></div>
     <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔋</span><span class="b"><span class="t">הקלטה ברקע</span><span class="s">כדי שאנדרואיד לא יעצור את ההקלטה: הגדרות האפליקציה ← סוללה ← "ללא הגבלה"${al && al.exact === false ? '\n⚠️ שעון מעורר מדויק לא מאושר' : ''}</span></span><button class="btn" type="button" data-ph="settings">פתיחה</button></div>
+    <div id="music-acc"></div>
     <div class="btns"><button class="btn" type="button" data-ph="test">🔔 התראת בדיקה</button><button class="btn" type="button" data-ph="say">🗣️ בדיקת הקראה</button></div>`;
+  musicAccUi();
 }
 $('pf-phone').onclick = async e => {
   const b = e.target.closest('[data-ph]'); if(!b) return;
