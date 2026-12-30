@@ -71,6 +71,7 @@ public class LocationService extends Service {
         loadRoute();
         startFg();
         running = true;
+        try { if (wake == null) { wake = ((android.os.PowerManager) getSystemService(Context.POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "ski:track"); wake.setReferenceCounted(false); } if (!wake.isHeld()) wake.acquire(12 * 3600_000L); } catch (Exception ignored) { }
         if (fused == null) fused = LocationServices.getFusedLocationProviderClient(this);
         request(gpsMs);
         return START_STICKY;
@@ -117,7 +118,7 @@ public class LocationService extends Service {
         routeAt = cfg.optLong("routeAt", 0);
         route = new double[a.length()][]; cum = new double[a.length()];
         for (int i = 0; i < a.length(); i++) { org.json.JSONArray q = a.optJSONArray(i); route[i] = new double[]{q.optDouble(0), q.optDouble(1)}; cum[i] = i == 0 ? 0 : cum[i - 1] + dist(route[i - 1][0], route[i - 1][1], route[i][0], route[i][1]); }
-        routeName = nm; rk = cfg.optInt("routeK", 0); offSince = 0; offAlerted = false; arrived = false; joined = rk > 0;
+        routeName = nm; rk = cfg.optInt("routeK", 0); offSince = 0; offAlerted = false; arrived = false; joined = rk > 0 || cfg.optBoolean("joined", false);
         navTrail.clear(); turnNext = 0;
         org.json.JSONArray tu = cfg.optJSONArray("turns"); int n = tu == null ? 0 : tu.length();
         turnsAt = new double[n]; turnsTxt = new String[n];
@@ -138,12 +139,23 @@ public class LocationService extends Service {
         return (Math.toDegrees(Math.atan2((lo2 - lo1) * k, la2 - la1)) + 360) % 360;
     }
     static double angDiff(double a, double b) { double d = Math.abs(a - b) % 360; return d > 180 ? 360 - d : d; }
+    // סטייה (18.12.2026): 60 מ׳ במשך 10 שניות, כמו ליבה.navUpdate (היה 20 שניות). אחרי "חזרה": זמן כפול
+    static final double OFF_M = 60; static final long OFF_SEC = 10_000; long backAt = 0;
+    android.os.PowerManager.WakeLock wake;   // המעבד ער בזמן הקלטה, כדי שהמיקום יגיע גם כשהמסך כבוי
+    /** המרחק מהקטע i..i+1 במסלול (במטרים) */
+    double segDist(double lat, double lon, int i) {
+        if (i >= route.length - 1) return dist(lat, lon, route[i][0], route[i][1]);
+        double k = Math.cos(Math.toRadians(lat)), ax = route[i][1] * k, ay = route[i][0], bx = route[i + 1][1] * k, by = route[i + 1][0], px = lon * k, py = lat;
+        double dx = bx - ax, dy = by - ay, L = dx * dx + dy * dy, f = L == 0 ? 0 : Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L));
+        return dist(lat, lon, ay + dy * f, (ax + dx * f) / k);
+    }
     void navPoint(double lat, double lon) {
         if (route == null) return;
         int best = -1; double bd = Double.MAX_VALUE;
         int end = Math.min(route.length - 1, rk + 80);
-        for (int i = rk; i <= end; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < bd - 3) { bd = d; best = i; } }
-        if (bd > 60) for (int i = 0; i < route.length; i++) { double d = dist(lat, lon, route[i][0], route[i][1]); if (d < 60 && d < bd) { bd = d; best = i; } }
+        // המרחק לקטע בין שתי נקודות במסלול, ולא לנקודה עצמה (18.12.2026)
+        for (int i = rk; i <= end; i++) { double d = segDist(lat, lon, i); if (d < bd - 3) { bd = d; best = i; } }
+        if (bd > OFF_M) for (int i = 0; i < route.length; i++) { double d = segDist(lat, lon, i); if (d < OFF_M && d < bd) { bd = d; best = i; } }
         long now = System.currentTimeMillis();
         navTrail.addLast(new double[]{now, lat, lon}); while (navTrail.size() > 1 && now - navTrail.peekFirst()[0] > 20_000) navTrail.pollFirst();
         // הצטרפות ראשונה: עד 25 מ׳ ובכיוון המסלול (עומד: עד 12 מ׳), כמו ליבה.navUpdate. עד אז זו לא "סטייה"
@@ -153,11 +165,11 @@ public class LocationService extends Service {
             boolean ok = bd <= 25 && (Double.isNaN(hd) ? bd <= 12 : angDiff(hd, rh) <= 70);
             if (!ok) bd = Math.max(bd, 61);
         }
-        boolean off = bd > 60;
+        boolean off = bd > (offAlerted ? OFF_M * 0.7 : OFF_M);   // חזרה רק כשממש קרוב, כדי שרעש לא יקפיץ סטייה-חזרה
         if (!off) joined = true;
         if (off && !joined) { offSince = 0; }
-        else if (!off) { rk = best; if (offAlerted) say("⚠️", "חזרת למסלול", false, "חזרה"); offSince = 0; offAlerted = false; }
-        else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= 20_000) { offAlerted = true; buzz(); say("⚠️ סטית מהמסלול", "", false, "סטייה"); } }   // סטייה: בלי התראה, רק רטט והקראה (בקשת נדב 13.12.2026)
+        else if (!off) { rk = best; if (offAlerted) { say("⚠️", "חזרת למסלול", false, "חזרה"); backAt = now; } offSince = 0; offAlerted = false; }
+        else { if (offSince == 0) offSince = now; else if (!offAlerted && now - offSince >= (now - backAt < 30_000 ? 2 : 1) * OFF_SEC) { offAlerted = true; buzz(); say("⚠️ סטית מהמסלול", "", false, "סטייה"); } }   // סטייה: בלי התראה, רק רטט והקראה (בקשת נדב 13.12.2026)
         double total = cum[cum.length - 1], done = cum[rk];
         if (joined && !off) {
             while (turnNext < turnsAt.length && turnsAt[turnNext] < done - 5) turnNext++;   // פניות שכבר עברו
@@ -318,6 +330,7 @@ public class LocationService extends Service {
     @Override
     public void onDestroy() {
         running = false;
+        try { if (wake != null && wake.isHeld()) wake.release(); } catch (Exception ignored) { }
         if (tts != null) tts.shutdown();
         if (fused != null && cb != null) fused.removeLocationUpdates(cb);
         super.onDestroy();

@@ -565,7 +565,7 @@ textarea{font:inherit;color:var(--ink);background:var(--soft);border:1px solid v
 </div></dialog>
 <dialog id="dlg-onboard" class="full" aria-label="התחלה"><div class="dlg" id="o-body"></div></dialog>
 <script src="resorts/resorts.js"></script>
-<script>window.LOCAL_APP = 1; window.APP_BUILD = 28;</script>
+<script>window.LOCAL_APP = 1; window.APP_BUILD = 29;</script>
 <script src="core.js"></script>
 <script>/* האתר הפעיל: המפה והשטח שלו */ document.write('<script src="' + SKI_RESORT.map + '"><\/script><script src="' + SKI_RESORT.terrain + '"><\/script>');</script>
 <script>
@@ -2680,10 +2680,11 @@ function navStartR(r, name, planId){
   renderNav(); followApply(); mapDraw();
   speak('ניווט');
   if(planId) navPlanBg();
-  else { store(NAV_KEY, null); if(old && old.planId) trackPush(); }
+  else { store(NAV_KEY, null); navBg(); }   // גם ניווט לנקודה/למפגש/למלון: השירות ברקע מקבל את הדרך (18.12.2026)
 }
 /* ניווט לפי תוכנית גם כשהמסך כבוי (כמו באופניים, 8.12.2026): השירות ברקע מקבל את נקודות המסלול,
    מראה בהתראה אחוז ומרחק שנשאר, ומתריע על סטייה והגעה. אם ההקלטה לא רצה, היא מתחילה עכשיו ונעצרת בסיום הניווט */
+async function navBg(){ if(NATIVE && !recRunning){ if(await recStart(false)) NAV.own = true; } else trackPush(); }
 async function navPlanBg(){
   mapTab = NAV.planId; store(NAV_KEY, JSON.stringify({planId: NAV.planId, name: NAV.name, t0: NAV.t0, own: NAV.own}));
   if(NATIVE && !recRunning){ if(await recStart(false)){ NAV.own = true; store(NAV_KEY, JSON.stringify({planId: NAV.planId, name: NAV.name, t0: NAV.t0, own: true})); } }
@@ -2691,7 +2692,7 @@ async function navPlanBg(){
 }
 function navStop(){
   const had = NAV && NAV.planId, own = NAV && NAV.own; NAV = null; store(NAV_KEY, null); FOLLOW = false; MV.rot = 0; renderNav(); renderMap(); mapDraw();
-  if(own) recStop(true); else if(had) trackPush();
+  if(own) recStop(true); else trackPush();
 }
 const NAV_KEY = PFX + 'ניווט';
 /** פתיחה מחדש (האפליקציה נסגרה באמצע): ממשיכים את הניווט, ומעדכנים את ההתקדמות מכל הנקודות שנאספו מאז שהתחיל */
@@ -2717,6 +2718,16 @@ function navToEl(el){
   navStartR(best, ל.elName(G.el(el)));
 }
 function navToMeet(){ const m = ל.meetActive(grp('meet'), Date.now()); if(m) navToPoint(m, m.name); }
+var VIS_AT = Date.now();   // מתי המסך נדלק / האפליקציה חזרה (var: נקרא כבר בעלייה)
+document.addEventListener('visibilitychange', () => { if(!document.hidden){ VIS_AT = Date.now(); navWake(); } });
+/** חזרה לאפליקציה בזמן ניווט (18.12.2026, מהאופניים: "הראה את הנקודה האחרונה ולא את המיקום שלי"):
+    קודם כל הנקודות שהשירות אסף ברקע, ואז מיקום טרי מה-GPS, והמפה קופצת אליו */
+async function navWake(){
+  if(!NAV && !recRunning) return;
+  if(NATIVE) await nativePull();
+  if(FOLLOW) followApply();
+  navigator.geolocation?.getCurrentPosition(onLive, () => {}, {enableHighAccuracy: true, maximumAge: 0, timeout: 20000});
+}
 function navTick(){
   if(!NAV) return;
   // כל הנקודות מאז הפעם הקודמת (גם מה שנאסף כשהמסך היה כבוי), ולא רק המיקום האחרון
@@ -2726,7 +2737,8 @@ function navTick(){
     r = ל.planProgress(G, NAV.compiled, pts, NAV.st); NAV.lastT = pts[pts.length - 1].t;
     if(!r.view) return;
     // אחרי זמן ברקע: מתריעים רק על מה שעדיין נכון עכשיו (לא על סטייה ישנה)
-    const fresh = Date.now() - NAV.lastT < 60e3; r.events = fresh ? r.events.filter(e => Date.now() - e.t < 60e3) : [];
+    // וגם לא על מה שקרה כשהמסך היה כבוי: השירות ברקע כבר אמר את זה (18.12.2026, כמו באופניים)
+    const fresh = Date.now() - NAV.lastT < 60e3; r.events = fresh ? r.events.filter(e => Date.now() - e.t < 60e3 && e.t >= VIS_AT - 3000) : [];
   } else {
     const p = myPos(); if(!p) return;
     r = ל.navUpdate(G, NAV.compiled, NAV.st, {lat: p.lat, lon: p.lon}, Date.now());
@@ -2943,7 +2955,7 @@ async function recStart(manual){
 function trackCfg(){
   const pp = ל.powerPlan(D.config, groupSize(), 0), sh = shareCfg();
   const c = {gpsMs: pp.gpsMs, stillGpsMs: (ל.POWER[pp.profile] || ל.POWER.normal).stillGpsMs, gpsMinM: pp.gpsMinM, title: '⛷️ ' + APP_NAME + ' מקליט', share: sh ? JSON.stringify(sh) : '', voice: !!pref('voice')};
-  if(NAV && NAV.planId) Object.assign(c, {title: '🧭 ' + APP_NAME + ' · ניווט', route: ל.routePoints(G, NAV.compiled.edges, 15), routeName: NAV.name, routeAt: NAV.at || NAV.t0, routeK: 0, navVoice: !!pref('navVoice'), turns: navTurns()});
+  if(NAV) Object.assign(c, {title: '🧭 ' + APP_NAME + ' · ניווט', route: ל.routePoints(G, NAV.compiled.edges, 15), routeName: NAV.name, routeAt: NAV.at || NAV.t0, routeK: 0, navVoice: !!pref('navVoice'), turns: navTurns()});
   return c;
 }
 /** ההנחיות הקוליות לשירות ברקע: [[מרחק מתחילת המסלול במטרים, טקסט], ...] (12.12.2026) */
@@ -3978,7 +3990,7 @@ async function renderPfPhone(box = $('pf-phone'), setup = false){
   try{ al = await NAlarm.status(); }catch(e){}
   box.innerHTML = `<div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">📍</span><span class="b"><span class="t">מיקום</span><span class="s">${loc === 'granted' ? '✓ מאושר' : 'צריך אישור כדי להקליט ולנווט'}</span></span><button class="btn" type="button" data-ph="loc">אישור</button></div>
     <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔔</span><span class="b"><span class="t">התראות</span><span class="s">${nt === 'granted' ? '✓ מאושר · ' : ''}תזכורות לו״ז, זמן לחזור, מפגש</span></span><button class="btn" type="button" data-ph="notif">אישור</button></div>
-    <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔋</span><span class="b"><span class="t">הקלטה ברקע</span><span class="s">כדי שאנדרואיד לא יעצור את ההקלטה: הגדרות האפליקציה ← סוללה ← "ללא הגבלה"${al && al.exact === false ? '\n⚠️ שעון מעורר מדויק לא מאושר' : ''}</span></span><button class="btn" type="button" data-ph="settings">פתיחה</button></div>
+    <div class="more-row" style="box-shadow:none;padding:6px 0"><span class="i">🔋</span><span class="b"><span class="t">הקלטה ברקע (סוללה)</span><span class="s">${al && al.battery ? '✓ בלי הגבלה · ' : '⚠️ '}כדי שאנדרואיד לא ירדים את הניווט וההקלטה כשהמסך כבוי: "אישור" ← לאפשר${al && al.exact === false ? '\n⚠️ שעון מעורר מדויק לא מאושר' : ''}</span></span><button class="btn" type="button" data-ph="battery">אישור</button></div>
     <div class="music-acc"></div>
     ${setup ? '' : `<div class="btns"><button class="btn" type="button" data-ph="test">🔔 התראת בדיקה</button><button class="btn" type="button" data-ph="say">🗣️ בדיקת הקראה</button></div>`}`;
   musicAccUi();
@@ -3989,6 +4001,7 @@ const phClick = async e => {
   if(k === 'loc'){ try{ const r = await NPhone.locPerm(); toast(r?.granted ? '✓ מאושר' : 'לא אושר', {err: !r?.granted}); }catch(e){} permRefresh(); }
   if(k === 'notif'){ try{ await NLN.requestPermissions(); }catch(e){} permRefresh(); }
   if(k === 'settings') NAlarm.openSettings().catch(() => {});
+  if(k === 'battery') NAlarm.openSettings({what: 'battery'}).catch(() => NAlarm.openSettings({what: 'app'}).catch(() => {}));
   if(k === 'test') notifyNow('⛷️ בדיקה', 'ככה נראית התראה', 'ski');
   if(k === 'say'){ if(!pref('voice')) toast('הקול כבוי (הגדרות ← סקי)'); speak('בדיקה'); }
 };

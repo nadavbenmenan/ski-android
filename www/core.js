@@ -1022,7 +1022,7 @@ function planProgress(G, compiled, points, st, o) {
   st = st || navStart(compiled); let view = null; const events = [];
   for (const p of points) {
     if (p.acc != null && p.acc > 40) continue;
-    const r = navUpdate(G, compiled, st, {lat: p.lat, lon: p.lon}, p.t, o);
+    const r = navUpdate(G, compiled, st, {lat: p.lat, lon: p.lon, acc: p.acc}, p.t, o);
     st = r.st; if (r.view) view = r.view; events.push(...r.events.map(e => Object.assign({t: p.t}, e)));
   }
   return {st, view, events, pct: view ? view.progress : 0};
@@ -1294,7 +1294,10 @@ function edgeDirAt(G, e, along) {
 }
 function navStart(compiled) { return {k: 0, off: null, done: [], arrived: false}; }
 function navUpdate(G, compiled, st, pos, now, o) {
-  o = Object.assign({offM: 60, offSec: 20, look: 6, joinM: 25, joinStillM: 12, joinDeg: 70}, o || {});
+  // סטייה (18.12.2026, מהרכיבה של נדב באופניים: "אמר אחרי מלא זמן, וכמה פעמים שלא לצורך"): 60 מ׳ במשך 10 שניות (היה 20).
+  // חזרה רק כשממש קרוב (70% מהסף), ואחרי חזרה סטייה חדשה רק אחרי זמן כפול. נקודה לא מדויקת מרחיבה את הסף. בסקי הסף נשאר 60 מ׳ (מסלולים רחבים)
+  o = Object.assign({offM: 60, offSec: 10, look: 6, joinM: 25, joinStillM: 12, joinDeg: 70}, o || {});
+  o.offM = Math.max(o.offM, Math.min(80, (pos.acc || 0) * 1.2));
   st = Object.assign({}, st, {done: [...st.done]});
   const eids = compiled.edges, events = [];
   if (!eids.length) return {st, events, view: null};
@@ -1326,15 +1329,15 @@ function navUpdate(G, compiled, st, pos, now, o) {
   if (st.joinStill && myHd != null) { if (Math.abs(dirAt(best)) > 110) st.joined = false; st.joinStill = false; }
   const joinOk = st.joined || (best.d <= o.joinM && (myHd == null ? best.d <= o.joinStillM : Math.abs(dirAt(best)) <= o.joinDeg));
   if (!st.joined && joinOk && myHd == null) st.joinStill = true;
-  const off = best.d > o.offM || !joinOk;
+  const off = best.d > (st.offAlerted ? o.offM * 0.7 : o.offM) || !joinOk;
   if (off) best = Object.assign(nearOnLine(G.edges[eids[st.k]].g, pos.lat, pos.lon), {k: st.k});   // בסטייה לא מתקדמים
   else if (best.k > st.k) for (let k = st.k; k < best.k; k++) { if (!st.done.includes(eids[k])) st.done.push(eids[k]); (st.doneK = st.doneK ? [...st.doneK] : []).includes(k) || st.doneK.push(k); }
   st.k = best.k;
   // בדרך להתחלה (תיקון 9.12.2026): עד שמגיעים למסלול בפעם הראשונה זו לא סטייה, אלא "לתחילת המסלול"
   if (!off && !st.joined) { st.joined = true; events.push({type: 'joined'}); }
   if (off && !st.joined) { st.off = null; }
-  else if (off) { if (st.off == null) st.off = now; else if (now - st.off >= o.offSec * SEC && !st.offAlerted) { st.offAlerted = true; events.push({type: 'off', d: best.d}); } }
-  else { if (st.offAlerted) events.push({type: 'back'}); st.off = null; st.offAlerted = false; }
+  else if (off) { if (st.off == null) st.off = now; else if (now - st.off >= o.offSec * SEC * (now - (st.backAt || -1e12) < 30 * SEC ? 2 : 1) && !st.offAlerted) { st.offAlerted = true; events.push({type: 'off', d: best.d}); } }
+  else { if (st.offAlerted) { events.push({type: 'back'}); st.backAt = now; } st.off = null; st.offAlerted = false; }
   const e = G.edges[eids[st.k]], total = eids.reduce((s, i) => s + G.edges[i].len, 0);
   // ההתקדמות לא יורדת בגלל רעש GPS (רק בסטייה אמיתית היא נעצרת)
   const doneLen = Math.max(st.maxDone || 0, eids.slice(0, st.k).reduce((s, i) => s + G.edges[i].len, 0) + Math.min(best.along, e.len));
